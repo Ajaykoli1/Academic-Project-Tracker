@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Student Project Portfolio{% endblock %}
+{% block page_title %}{{ student.full_name }} — Project Portfolio{% endblock %}
+{% block page_subtitle %}{{ student.enrollment_number }} • {{ student.department.name }} • {{ student.academic_year.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <a href="{% url 'projects:student_portfolio_pdf' student.id %}" class="btn btn-danger btn-sm">
+    <i class="fa-solid fa-file-pdf me-1"></i>Export Portfolio as PDF
+  </a>
+</div>
+
+<div class="saas-card mb-4 p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h4 class="fw-bold mb-1">{{ student.full_name }}</h4>
+      <div class="text-muted small">{{ student.enrollment_number }} | {{ student.department.name }} | Batch {{ student.batch }}</div>
+      {% if student.bio %}<p class="small mt-2 mb-0">{{ student.bio }}</p>{% endif %}
+    </div>
+    <div class="d-flex gap-2">
+      {% if student.github_url %}<a href="{{ student.github_url }}" target="_blank" class="btn btn-sm btn-dark"><i class="fa-brands fa-github me-1"></i>GitHub</a>{% endif %}
+      {% if student.linkedin_url %}<a href="{{ student.linkedin_url }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fa-brands fa-linkedin me-1"></i>LinkedIn</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% for proj in projects %}
+<div class="saas-card mb-4">
+  <div class="saas-card-header">
+    <div>
+      <span class="badge bg-primary me-2">{{ proj.project_id }}</span>
+      <strong class="fs-6">{{ proj.title }}</strong>
+    </div>
+    <span class="badge {% if proj.status == 'COMPLETED' %}bg-success{% else %}bg-info text-dark{% endif %}">{{ proj.get_status_display }} ({{ proj.overall_progress }}%)</span>
+  </div>
+  <div class="saas-card-body small">
+    <div class="mb-2"><strong>Category:</strong> {{ proj.category.name }} &nbsp;|&nbsp; <strong>Domain:</strong> {{ proj.domain }} &nbsp;|&nbsp; <strong>Tech Stack:</strong> {{ proj.technology_stack }}</div>
+    <p><strong>Problem Statement:</strong> {{ proj.problem_statement }}</p>
+    <p class="mb-2"><strong>Expected Outcome:</strong> {{ proj.expected_outcome }}</p>
+    {% if proj.github_repo_url %}<a href="{{ proj.github_repo_url }}" target="_blank" class="btn btn-sm btn-outline-dark me-2">Repository</a>{% endif %}
+    {% if proj.deployment_url %}<a href="{{ proj.deployment_url }}" target="_blank" class="btn btn-sm btn-outline-success">Live Demo</a>{% endif %}
+  </div>
+</div>
+{% empty %}
+<div class="saas-card p-5 text-center text-muted">No approved projects in this portfolio yet.</div>
+{% endfor %}
+
+{% if screenshots %}
+<div class="saas-card">
+  <div class="saas-card-header"><h6 class="mb-0 fw-bold">Project Screenshots</h6></div>
+  <div class="saas-card-body row g-3">
+    {% for s in screenshots %}
+      <div class="col-md-4">
+        <a href="{% url 'projects:download_document' s.id %}?inline=1" target="_blank">
+          <img src="{% url 'projects:download_document' s.id %}?inline=1" class="img-fluid rounded border" alt="{{ s.title }}">
+        </a>
+        <div class="small text-muted mt-1">{{ s.title }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

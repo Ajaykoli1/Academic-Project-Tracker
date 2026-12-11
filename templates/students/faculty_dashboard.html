@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block title %}Faculty Dashboard{% endblock %}
+{% block page_title %}Faculty Monitoring Dashboard{% endblock %}
+{% block page_subtitle %}Track complete student project progress, weekly updates, feedback, and student queries{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div class="btn-group btn-group-sm">
+    <a href="?scope=all" class="btn {% if scope != 'mine' %}btn-primary{% else %}btn-outline-primary{% endif %}">All Students</a>
+    <a href="?scope=mine" class="btn {% if scope == 'mine' %}btn-primary{% else %}btn-outline-primary{% endif %}">My Assigned Mentees</a>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'projects:admin_tracker' %}" class="btn btn-sm btn-brand"><i class="fa-solid fa-table-list me-1"></i>Open Full Project Tracker</a>
+    <a href="{% url 'queries:list' %}" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-headset me-1"></i>Respond to Queries</a>
+  </div>
+</div>
+
+<!-- Faculty KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-label">Tracked Students</div>
+      <div class="kpi-value">{{ stats.tracked_students }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-label">Active Projects</div>
+      <div class="kpi-value text-primary">{{ stats.in_progress }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-label">Completed</div>
+      <div class="kpi-value text-success">{{ stats.completed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-label">Delayed Projects</div>
+      <div class="kpi-value text-danger">{{ stats.delayed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-label">Open Student Queries</div>
+      <div class="kpi-value text-warning">{{ stats.open_queries }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-label">Pending Feedback</div>
+      <div class="kpi-value">{{ stats.pending_feedback }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Project Status Distribution</h6></div>
+      <div class="saas-card-body"><div class="chart-container"><canvas id="facStatusChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Phase Completion Across Projects (%)</h6></div>
+      <div class="saas-card-body"><div class="chart-container"><canvas id="facPhaseChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Student Projects & Open Queries -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Student Project Progress</h6>
+        <a href="{% url 'projects:admin_tracker' %}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead><tr><th>Student</th><th>Project</th><th>Phase</th><th>Progress</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for p in recent_projects %}
+            <tr>
+              <td>
+                <a href="{% url 'students:admin_student_profile' p.student.id %}" class="fw-semibold text-decoration-none">{{ p.student.full_name }}</a>
+                <div class="small text-muted">{{ p.student.enrollment_number }}</div>
+              </td>
+              <td>
+                <div class="small fw-semibold">{{ p.project_id }}</div>
+                <div class="small text-muted">{{ p.title|truncatechars:32 }}</div>
+              </td>
+              <td class="small">{% if p.current_phase %}P{{ p.current_phase.phase_number }}: {{ p.current_phase.name }}{% else %}-{% endif %}</td>
+              <td style="width:110px;">
+                <div class="small fw-semibold">{{ p.overall_progress }}%</div>
+                <div class="progress-pill"><div class="progress-bar" style="width:{{ p.overall_progress }}%"></div></div>
+              </td>
+              <td><span class="badge bg-primary-subtle text-primary">{{ p.get_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No tracked projects found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Open Student Queries</h6>
+        <a href="{% url 'queries:list' %}" class="small text-decoration-none">Manage all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for q in open_queries %}
+          <a href="{% url 'queries:detail' q.query_id %}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between">
+              <strong class="small">{{ q.query_id }} — {{ q.subject|truncatechars:38 }}</strong>
+              <span class="badge bg-danger-subtle text-danger">{{ q.get_status_display }}</span>
+            </div>
+            <div class="small text-muted">{{ q.student.full_name }} ({{ q.student.enrollment_number }}) • {{ q.created_at|timesince }} ago</div>
+          </a>
+        {% empty %}
+          <div class="p-4 text-center text-muted small">All student queries are answered!</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  fetch("{% url 'reports:api_admin_charts' %}")
+    .then(r => r.json())
+    .then(data => {
+      new Chart(document.getElementById('facStatusChart'), {
+        type: 'doughnut',
+        data: {
+          labels: data.status_distribution.labels,
+          datasets: [{
+            data: data.status_distribution.data,
+            backgroundColor: ['#94A3B8','#F59E0B','#38BDF8','#2563EB','#6366F1','#10B981','#F97316','#EF4444']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } } }
+      });
+
+      new Chart(document.getElementById('facPhaseChart'), {
+        type: 'bar',
+        data: {
+          labels: data.phase_completion.labels,
+          datasets: [{
+            label: '% Completed Phase',
+            data: data.phase_completion.data,
+            backgroundColor: '#1D4ED8',
+            borderRadius: 6
+          }]
+        },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { min: 0, max: 100 } } }
+      });
+    });
+});
+</script>
+{% endblock %}

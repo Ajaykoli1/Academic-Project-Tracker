@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}{{ project.project_id }} — {{ project.title }}{% endblock %}
+{% block page_title %}{{ project.project_id }}: {{ project.title }}{% endblock %}
+{% block page_subtitle %}{{ project.academic_year.name }} • {{ project.category.name }} • {{ project.get_status_display }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="d-flex gap-2 flex-wrap">
+    {% if user.is_student_user and project.status in 'DRAFT,MODIFICATION_REQUESTED,NOT_STARTED' %}
+      <a href="{% url 'projects:edit' project.project_id %}" class="btn btn-sm btn-warning"><i class="fa-solid fa-pen-to-square me-1"></i>Edit &amp; Resubmit Proposal</a>
+    {% endif %}
+    <a href="{% url 'phases:project_phases' project.project_id %}" class="btn btn-sm btn-brand"><i class="fa-solid fa-timeline me-1"></i>Project Phases</a>
+    <a href="{% url 'progress:project_progress' project.project_id %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-chart-area me-1"></i>Progress Updates</a>
+    <a href="{% url 'tasks:project_tasks' project.project_id %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-list-check me-1"></i>Tasks &amp; Milestones</a>
+    <a href="{% url 'projects:documents' project.project_id %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-shield me-1"></i>Documents</a>
+  </div>
+  {% if user.is_admin_user %}
+    <a href="{% url 'students:admin_student_profile' project.student.id %}" class="btn btn-sm btn-dark">Open Full Admin Profile</a>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="saas-card mb-4">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Project Overview</h6>
+        <span class="badge bg-primary">{{ project.overall_progress }}% Complete</span>
+      </div>
+      <div class="saas-card-body small">
+        <div class="progress-pill mb-3" style="height: 12px;"><div class="progress-bar" style="width: {{ project.overall_progress }}%"></div></div>
+        {% if project.admin_remarks %}
+          <div class="alert alert-info py-2"><strong>Admin Remarks:</strong> {{ project.admin_remarks }}</div>
+        {% endif %}
+        <div class="row g-3 mb-3">
+          <div class="col-md-4"><strong>Student:</strong> {{ project.student.full_name }} ({{ project.student.enrollment_number }})</div>
+          <div class="col-md-4"><strong>Domain:</strong> {{ project.domain }}</div>
+          <div class="col-md-4"><strong>Mentor:</strong> {{ project.assigned_mentor.name|default:'Unassigned' }}</div>
+          <div class="col-md-4"><strong>Type:</strong> {{ project.get_project_type_display }}</div>
+          <div class="col-md-4"><strong>Start Date:</strong> {{ project.start_date|default:'-' }}</div>
+          <div class="col-md-4"><strong>Target Completion:</strong> {{ project.expected_completion_date|default:'-' }}</div>
+        </div>
+        <p><strong>Problem Statement:</strong><br>{{ project.problem_statement }}</p>
+        <p><strong>Description:</strong><br>{{ project.description }}</p>
+        <p><strong>Objectives:</strong><br>{{ project.objectives }}</p>
+        <p><strong>Proposed Solution:</strong><br>{{ project.proposed_solution }}</p>
+        <p><strong>Technology Stack:</strong> {{ project.technology_stack }}</p>
+        <p class="mb-0"><strong>Expected Outcome:</strong><br>{{ project.expected_outcome }}</p>
+      </div>
+    </div>
+
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Proposal Submission &amp; Decision History</h6></div>
+      <div class="list-group list-group-flush">
+        {% for h in proposal_history %}
+          <div class="list-group-item small">
+            <div class="d-flex justify-content-between">
+              <strong>v{{ h.version }} — {{ h.get_action_display }}</strong>
+              <span class="text-muted">{{ h.created_at|date:'d M Y H:i' }}</span>
+            </div>
+            {% if h.remarks %}<div class="text-muted mt-1">{{ h.remarks }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <!-- GitHub Integration Card -->
+    <div class="saas-card mb-4">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold"><i class="fa-brands fa-github me-2"></i>GitHub Repository</h6></div>
+      <div class="saas-card-body small">
+        {% if project.github_repo_url %}
+          <a href="{{ project.github_repo_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-dark w-100 mb-2">
+            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Open GitHub Repository
+          </a>
+          {% if project.github_last_updated_at %}
+            <div class="text-muted mb-1">Last recorded activity: <strong>{{ project.github_last_updated_at|date:'d M Y H:i' }}</strong></div>
+          {% endif %}
+          {% if project.github_last_commit_note %}
+            <div class="bg-light p-2 rounded mb-3">Note: {{ project.github_last_commit_note }}</div>
+          {% endif %}
+        {% else %}
+          <p class="text-muted">No repository URL linked yet.</p>
+        {% endif %}
+        <form method="post" action="{% url 'projects:github_update' project.project_id %}">
+          {% csrf_token %}
+          <div class="mb-2"><label class="form-label fw-semibold">Repository URL</label>{{ github_form.github_repo_url }}</div>
+          <div class="mb-2"><label class="form-label fw-semibold">Commit / Activity Note</label>{{ github_form.github_last_commit_note }}</div>
+          <div class="form-check mb-2">{{ github_form.fetch_from_github }} <label class="form-check-label">{{ github_form.fetch_from_github.label }}</label></div>
+          <button class="btn btn-sm btn-outline-primary w-100" type="submit">Update GitHub Activity</button>
+        </form>
+      </div>
+    </div>
+
+    {% if evaluation %}
+    <div class="saas-card mb-4">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Published Evaluation</h6></div>
+      <div class="saas-card-body text-center">
+        <div class="display-6 fw-bold text-success">{{ evaluation.total_marks }}/100</div>
+        <div class="badge bg-success-subtle text-success mb-2">{{ evaluation.grade }}</div>
+        <p class="small text-muted mb-0">{{ evaluation.remarks }}</p>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if team_members %}
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Team Members</h6></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between"><span>{{ project.student.full_name }}</span><span class="badge bg-primary">Lead</span></li>
+        {% for tm in team_members %}
+          <li class="list-group-item d-flex justify-content-between"><span>{{ tm.student.full_name }} ({{ tm.student.enrollment_number }})</span><span class="badge bg-light text-dark">{{ tm.role }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

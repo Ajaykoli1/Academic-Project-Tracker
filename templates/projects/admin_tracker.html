@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}Student Project Tracker{% endblock %}
+{% block page_title %}STUDENT PROJECT TRACKER{% endblock %}
+{% block page_subtitle %}Search, filter, sort, and inspect every student's project progress{% endblock %}
+
+{% block content %}
+<div class="saas-card mb-4">
+  <div class="saas-card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Search</label>
+        <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Student name, Enrollment, Project title">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Academic Year</label>
+        <select name="year" class="form-select form-select-sm">
+          <option value="">All Years</option>
+          {% for ay in academic_years %}
+            <option value="{{ ay.id }}" {% if filters.year == ay.id|stringformat:'s' %}selected{% endif %}>{{ ay.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Department</label>
+        <select name="department" class="form-select form-select-sm">
+          <option value="">All Depts</option>
+          {% for d in departments %}
+            <option value="{{ d.id }}" {% if filters.department == d.id|stringformat:'s' %}selected{% endif %}>{{ d.code }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <label class="form-label small fw-semibold mb-1">Section</label>
+        <input type="text" name="section" value="{{ filters.section }}" class="form-control form-control-sm" placeholder="All">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Mentor</label>
+        <select name="mentor" class="form-select form-select-sm">
+          <option value="">All Mentors</option>
+          {% for m in mentors %}
+            <option value="{{ m.id }}" {% if filters.mentor == m.id|stringformat:'s' %}selected{% endif %}>{{ m.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Project Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          <option value="NO_PROJECT" {% if filters.status == 'NO_PROJECT' %}selected{% endif %}>No Project Registered</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Sort By</label>
+        <select name="sort" class="form-select form-select-sm">
+          <option value="enrollment" {% if filters.sort == 'enrollment' %}selected{% endif %}>Enrollment ID</option>
+          <option value="progress_desc" {% if filters.sort == 'progress_desc' %}selected{% endif %}>Progress (High to Low)</option>
+          <option value="progress_asc" {% if filters.sort == 'progress_asc' %}selected{% endif %}>Progress (Low to High)</option>
+          <option value="updated_desc" {% if filters.sort == 'updated_desc' %}selected{% endif %}>Last Updated</option>
+          <option value="deadline_asc" {% if filters.sort == 'deadline_asc' %}selected{% endif %}>Nearest Deadline</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button class="btn btn-sm btn-brand flex-grow-1" type="submit">Filter</button>
+        <a href="{% url 'projects:admin_tracker' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="saas-card">
+  <div class="table-responsive">
+    <table class="table table-hover table-modern mb-0">
+      <thead>
+        <tr>
+          <th>Student ID</th>
+          <th>Student Name</th>
+          <th>Year / Dept / Sec</th>
+          <th>Project Title</th>
+          <th>Mentor</th>
+          <th>Current Phase</th>
+          <th>Progress %</th>
+          <th>Last Updated</th>
+          <th>Deadline</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in page_obj %}
+        <tr>
+          <td class="fw-semibold">{{ row.student.enrollment_number }}</td>
+          <td>{{ row.student.full_name }}</td>
+          <td class="small">{{ row.student.academic_year.code }} / {{ row.student.department.code }} / {{ row.student.display_section }}</td>
+          <td>
+            {% if row.project %}
+              <div class="fw-semibold">{{ row.project.title|truncatechars:32 }}</div>
+              <div class="small text-muted">{{ row.project.project_id }}</div>
+            {% else %}
+              <span class="text-muted small">Not Registered</span>
+            {% endif %}
+          </td>
+          <td class="small">{% if row.project and row.project.assigned_mentor %}{{ row.project.assigned_mentor.name }}{% elif row.student.assigned_mentor %}{{ row.student.assigned_mentor.name }}{% else %}Unassigned{% endif %}</td>
+          <td class="small">{% if row.project and row.project.current_phase %}P{{ row.project.current_phase.phase_number }}: {{ row.project.current_phase.name }}{% else %}-{% endif %}</td>
+          <td style="min-width:110px;">
+            <div class="small fw-semibold">{{ row.progress|floatformat:0 }}%</div>
+            <div class="progress-pill"><div class="progress-bar" style="width:{{ row.progress }}%"></div></div>
+          </td>
+          <td class="small">{{ row.last_updated|date:'d M Y' }}</td>
+          <td class="small">
+            {% if row.has_deadline %}
+              {{ row.project.expected_completion_date|date:'d M Y' }}
+              {% if row.project.is_delayed %}<span class="badge bg-danger">Late</span>{% endif %}
+            {% else %}-{% endif %}
+          </td>
+          <td>
+            {% if row.project %}
+              <span class="badge bg-primary-subtle text-primary">{{ row.project.get_status_display }}</span>
+            {% else %}
+              <span class="badge bg-secondary-subtle text-dark">No Project</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="btn-group btn-group-sm">
+              <a href="{% url 'students:admin_student_profile' row.student.id %}" class="btn btn-outline-primary" title="View Details">Details</a>
+              {% if row.project %}
+                <a href="{% url 'feedback:create' row.project.project_id %}" class="btn btn-outline-secondary" title="Give Feedback">Feedback</a>
+                <a href="{% url 'progress:project_progress' row.project.project_id %}" class="btn btn-outline-info" title="View Progress">Progress</a>
+              {% endif %}
+              <a href="{% url 'queries:list' %}?q={{ row.student.enrollment_number }}" class="btn btn-outline-dark" title="View Queries">Queries</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="11" class="text-center py-4 text-muted">No matching student records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="p-3 border-top d-flex justify-content-between align-items-center">
+    <div class="small text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</div>
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ filters.q }}&year={{ filters.year }}&department={{ filters.department }}&status={{ filters.status }}&sort={{ filters.sort }}">Prev</a></li>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ filters.q }}&year={{ filters.year }}&department={{ filters.department }}&status={{ filters.status }}&sort={{ filters.sort }}">Next</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

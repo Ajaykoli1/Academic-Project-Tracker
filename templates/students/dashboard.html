@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+{% block title %}Student Dashboard{% endblock %}
+{% block page_title %}Welcome, {{ student.full_name }}{% endblock %}
+{% block page_subtitle %}{{ student.enrollment_number }} • {{ student.academic_year.name }} (Sem {{ student.semester }}) • {{ student.department.code }}{% endblock %}
+
+{% block content %}
+{% if not project %}
+  <div class="saas-card p-5 text-center mb-4">
+    <div class="mb-3 text-primary" style="font-size: 2.8rem;"><i class="fa-solid fa-rocket"></i></div>
+    <h4 class="fw-bold">Start Your "One Student, One Project" Journey</h4>
+    <p class="text-muted mx-auto" style="max-width: 520px;">
+      You haven't registered your academic project yet. Submit your project proposal to unlock the 10-phase tracking timeline, weekly progress logs, and mentor feedback.
+    </p>
+    <a href="{% url 'projects:register' %}" class="btn btn-brand px-4 py-2">
+      <i class="fa-solid fa-folder-plus me-2"></i>Register My Project
+    </a>
+  </div>
+{% else %}
+  <!-- Visual Project Progress Banner -->
+  <div class="saas-card mb-4 border-start border-4 border-primary">
+    <div class="saas-card-body">
+      <div class="row align-items-center g-3">
+        <div class="col-lg-7">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-primary">{{ project.project_id }}</span>
+            <span class="badge bg-primary-subtle text-primary">{{ project.get_status_display }}</span>
+            {% if project.is_delayed %}<span class="badge bg-danger">Delayed by {{ project.days_delayed }} day(s)</span>{% endif %}
+          </div>
+          <h5 class="fw-bold mb-1">{{ project.title }}</h5>
+          <div class="small text-muted">
+            Current Phase: <strong class="text-dark">{% if project.current_phase %}Phase {{ project.current_phase.phase_number }}: {{ project.current_phase.name }}{% else %}-{% endif %}</strong>
+            &nbsp;|&nbsp; Expected Completion: <strong class="text-dark">{{ project.expected_completion_date|default:'TBD' }}</strong>
+            &nbsp;|&nbsp; Mentor: <strong class="text-dark">{{ project.assigned_mentor.name|default:'Unassigned' }}</strong>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="d-flex justify-content-between small fw-bold mb-1">
+            <span>MY PROJECT PROGRESS</span>
+            <span class="text-primary">{{ project.overall_progress }}%</span>
+          </div>
+          <div class="progress-pill mb-2" style="height: 14px;">
+            <div class="progress-bar" style="width: {{ project.overall_progress }}%;"></div>
+          </div>
+          <div class="d-flex gap-2 justify-content-lg-end flex-wrap">
+            <a href="{% url 'progress:add_progress' project.project_id %}" class="btn btn-sm btn-brand"><i class="fa-solid fa-plus me-1"></i>Log Weekly Progress</a>
+            <a href="{% url 'phases:project_phases' project.project_id %}" class="btn btn-sm btn-outline-primary">Manage Phases</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8 Student Overview Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label">My Project</div>
+        <div class="fw-bold text-primary text-truncate mt-1">{{ project.project_id }}</div>
+        <div class="small text-muted text-truncate">{{ project.category.name }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label">Overall Progress</div>
+        <div class="kpi-value text-primary">{{ project.overall_progress }}%</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label">Current Phase</div>
+        <div class="fw-bold text-dark mt-1">{% if project.current_phase %}Phase {{ project.current_phase.phase_number }}: {{ project.current_phase.name }}{% else %}-{% endif %}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label">Completed Milestones</div>
+        <div class="kpi-value text-success">{{ completed_milestones }} / {{ total_milestones }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label">Pending Tasks</div>
+        <div class="kpi-value text-warning">{{ pending_tasks_count }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label">Faculty Feedback Received</div>
+        <div class="kpi-value">{{ feedback_count }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label">Unanswered Queries</div>
+        <div class="kpi-value text-danger">{{ unanswered_queries_count }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card">
+        <div class="kpi-label">Days Until Deadline</div>
+        <div class="kpi-value {% if days_remaining is not None and days_remaining < 0 %}text-danger{% endif %}">
+          {% if days_remaining is not None %}{{ days_remaining }}{% else %}-{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 Student Dashboard Graphs -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="saas-card h-100">
+        <div class="saas-card-header"><h6 class="mb-0 fw-bold">My Project Progress Over Time</h6></div>
+        <div class="saas-card-body"><div class="chart-container"><canvas id="stProgressLine"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="saas-card h-100">
+        <div class="saas-card-header"><h6 class="mb-0 fw-bold">Phase-wise Completion</h6></div>
+        <div class="saas-card-body"><div class="chart-container"><canvas id="stPhaseBar"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="saas-card h-100">
+        <div class="saas-card-header"><h6 class="mb-0 fw-bold">Task Completion</h6></div>
+        <div class="saas-card-body"><div class="chart-container"><canvas id="stTaskDoughnut"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="saas-card h-100">
+        <div class="saas-card-header"><h6 class="mb-0 fw-bold">Weekly Progress Gain</h6></div>
+        <div class="saas-card-body"><div class="chart-container"><canvas id="stWeeklyBar"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Updates & Upcoming Tasks -->
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="saas-card h-100">
+        <div class="saas-card-header">
+          <h6 class="mb-0 fw-bold">Latest Progress Updates</h6>
+          <a href="{% url 'progress:project_progress' project.project_id %}" class="small text-decoration-none">View all</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for u in recent_updates %}
+            <div class="list-group-item">
+              <div class="d-flex justify-content-between">
+                <strong class="small">{{ u.update_date }} — {{ u.progress_percentage }}%</strong>
+                <span class="badge bg-light text-dark">{{ u.phase.name|default:'General' }}</span>
+              </div>
+              <div class="small text-muted mt-1">{{ u.work_completed|truncatechars:120 }}</div>
+            </div>
+          {% empty %}
+            <div class="p-4 text-center text-muted small">No weekly updates logged yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="saas-card h-100">
+        <div class="saas-card-header">
+          <h6 class="mb-0 fw-bold">Pending Tasks &amp; Feedback</h6>
+          <a href="{% url 'tasks:project_tasks' project.project_id %}" class="small text-decoration-none">Manage tasks</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for t in upcoming_tasks %}
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <div class="small fw-semibold">{{ t.title }}</div>
+                <div class="small text-muted">Due: {{ t.due_date }} • {{ t.get_priority_display }}</div>
+              </div>
+              <span class="badge bg-warning-subtle text-dark">{{ t.get_status_display }}</span>
+            </div>
+          {% empty %}
+            <div class="p-4 text-center text-muted small">No pending tasks!</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if project %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  fetch("{% url 'reports:api_project_charts' project.project_id %}")
+    .then(r => r.json())
+    .then(data => {
+      new Chart(document.getElementById('stProgressLine'), {
+        type: 'line',
+        data: {
+          labels: data.progress_over_time.labels.length ? data.progress_over_time.labels : ['Start'],
+          datasets: [{
+            label: 'Progress %',
+            data: data.progress_over_time.data.length ? data.progress_over_time.data : [0],
+            borderColor: '#1D4ED8',
+            backgroundColor: 'rgba(29, 78, 216, 0.12)',
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+      });
+
+      new Chart(document.getElementById('stPhaseBar'), {
+        type: 'bar',
+        data: {
+          labels: data.phase_completion.labels,
+          datasets: [{
+            label: 'Phase Status %',
+            data: data.phase_completion.data,
+            backgroundColor: '#0EA5E9',
+            borderRadius: 6
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+      });
+
+      new Chart(document.getElementById('stTaskDoughnut'), {
+        type: 'doughnut',
+        data: {
+          labels: data.task_completion.labels,
+          datasets: [{
+            data: data.task_completion.data,
+            backgroundColor: ['#10B981', '#2563EB', '#F59E0B', '#EF4444']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      new Chart(document.getElementById('stWeeklyBar'), {
+        type: 'bar',
+        data: {
+          labels: data.weekly_velocity.labels.length ? data.weekly_velocity.labels : ['No Updates'],
+          datasets: [{
+            label: 'Weekly Gain (%)',
+            data: data.weekly_velocity.data.length ? data.weekly_velocity.data : [0],
+            backgroundColor: '#10B981',
+            borderRadius: 6
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

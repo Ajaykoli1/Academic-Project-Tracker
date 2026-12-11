@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Faculty Mentors{% endblock %}
+{% block page_title %}Faculty Mentor Allocation{% endblock %}
+{% block page_subtitle %}Manage faculty mentors and monitor mentor-wise student progress{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Add Faculty Mentor</h6></div>
+      <div class="saas-card-body">
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors|join:', ' }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <button class="btn btn-brand w-100 mt-2" type="submit">Save Mentor</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="saas-card">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Mentor Allocation &amp; Progress</h6>
+        <a href="{% url 'accounts:manage_faculty' %}" class="btn btn-sm btn-brand"><i class="fa-solid fa-user-plus me-1"></i>Create Faculty Login Account</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead><tr><th>Mentor</th><th>Department</th><th>Mentees</th><th>Projects</th><th>Avg Progress</th></tr></thead>
+          <tbody>
+            {% for m in mentors %}
+            <tr>
+              <td><div class="fw-semibold">{{ m.name }}</div><div class="small text-muted">{{ m.designation }} • {{ m.email }}</div></td>
+              <td>{{ m.department.code|default:'General' }}</td>
+              <td>{{ m.mentee_count }}</td>
+              <td>{{ m.project_count }}</td>
+              <td>{{ m.avg_progress|default:0|floatformat:1 }}%</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No faculty mentors added yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

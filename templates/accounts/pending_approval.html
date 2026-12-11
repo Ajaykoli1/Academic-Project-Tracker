@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Pending Approval{% endblock %}
+{% block auth_content %}
+<div class="auth-bg">
+  <div class="auth-card p-5 text-center" style="max-width: 540px;">
+    <div class="mb-3 text-warning" style="font-size: 3rem;"><i class="fa-solid fa-hourglass-half"></i></div>
+    <h4 class="fw-bold mb-2">Account Pending Administrator Approval</h4>
+    <p class="text-muted small mb-4">
+      Hello <strong>{{ user.display_name }}</strong>, your registration for Academic Project Tracker has been received and is awaiting verification by the Administrator. Once approved, your Student Dashboard will automatically unlock.
+    </p>
+    <div class="d-flex justify-content-center gap-2">
+      <a href="{% url 'accounts:dashboard_redirect' %}" class="btn btn-brand btn-sm">Refresh Status</a>
+      <a href="{% url 'accounts:logout' %}" class="btn btn-outline-secondary btn-sm">Logout</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

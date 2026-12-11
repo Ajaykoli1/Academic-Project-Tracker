@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Project Evaluations{% endblock %}
+{% block page_title %}Project Evaluation Scoreboard (Out of 100){% endblock %}
+{% block page_subtitle %}Institutional evaluation marks, grades, and pending evaluations{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="kpi-card"><div class="kpi-label">Evaluated Projects</div><div class="kpi-value">{{ evaluations|length }}</div></div></div>
+  <div class="col-md-4"><div class="kpi-card"><div class="kpi-label">Average Score</div><div class="kpi-value text-primary">{{ avg_score }} / 100</div></div></div>
+  <div class="col-md-4"><div class="kpi-card"><div class="kpi-label">Awaiting Evaluation</div><div class="kpi-value text-warning">{{ unevaluated_projects|length }}</div></div></div>
+</div>
+
+<div class="saas-card mb-4">
+  <div class="saas-card-header"><h6 class="mb-0 fw-bold">Completed Evaluations</h6></div>
+  <div class="table-responsive">
+    <table class="table table-hover table-modern mb-0">
+      <thead><tr><th>Project</th><th>Student</th><th>Problem(10)</th><th>Innov(15)</th><th>Tech(25)</th><th>Demo(20)</th><th>Docs(10)</th><th>Pres(10)</th><th>Und(10)</th><th>Total</th><th>Published</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for ev in evaluations %}
+        <tr>
+          <td class="fw-semibold">{{ ev.project.project_id }}</td>
+          <td>{{ ev.project.student.full_name }}</td>
+          <td>{{ ev.problem_identification }}</td>
+          <td>{{ ev.creativity_innovation }}</td>
+          <td>{{ ev.technical_implementation }}</td>
+          <td>{{ ev.functionality_demo }}</td>
+          <td>{{ ev.documentation_github }}</td>
+          <td>{{ ev.presentation }}</td>
+          <td>{{ ev.individual_understanding }}</td>
+          <td class="fw-bold text-primary">{{ ev.total_marks }}</td>
+          <td>{% if ev.is_published %}<span class="badge bg-success">Published</span>{% else %}<span class="badge bg-secondary">Hidden</span>{% endif %}</td>
+          <td>{% if user.is_admin_user %}<a href="{% url 'evaluations:manage' ev.project.project_id %}" class="btn btn-sm btn-outline-primary">Edit</a>{% else %}<span class="text-muted small">View Only</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="12" class="text-center py-4 text-muted">No evaluations recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if unevaluated_projects and user.is_admin_user %}
+<div class="saas-card">
+  <div class="saas-card-header"><h6 class="mb-0 fw-bold">Projects Ready for Evaluation</h6></div>
+  <div class="list-group list-group-flush">
+    {% for p in unevaluated_projects %}
+      <div class="list-group-item d-flex justify-content-between align-items-center small">
+        <span><strong>{{ p.project_id }}</strong> — {{ p.title }} ({{ p.student.full_name }})</span>
+        <a href="{% url 'evaluations:manage' p.project_id %}" class="btn btn-sm btn-brand">Evaluate</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Tasks &amp; Milestones{% endblock %}
+{% block page_title %}Tasks &amp; Milestones Management{% endblock %}
+{% block page_subtitle %}{% if project %}{{ project.project_id }}: {{ project.title }}{% else %}All Institutional Tasks &amp; Milestones{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Total Tasks</div><div class="kpi-value">{{ counts.total }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Completed Tasks</div><div class="kpi-value text-success">{{ counts.completed }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Pending / Active</div><div class="kpi-value text-warning">{{ counts.pending }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Overdue Tasks</div><div class="kpi-value text-danger">{{ counts.overdue }}</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% if project %}
+    <div class="saas-card mb-4">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Create New Task</h6></div>
+      <div class="saas-card-body">
+        <form method="post" action="{% url 'tasks:create_task' project.project_id %}" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <div class="col-md-4"><label class="form-label small fw-semibold">Title *</label>{{ task_form.title }}</div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Due Date *</label>{{ task_form.due_date }}</div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Priority</label>{{ task_form.priority }}</div>
+          <div class="col-md-2"><button class="btn btn-sm btn-brand w-100" type="submit">Add Task</button></div>
+          <div class="col-12 mt-2"><label class="form-label small fw-semibold">Description</label>{{ task_form.description }}</div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Project Tasks</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead><tr><th>Task</th><th>Due Date</th><th>Priority</th><th>Status</th><th>Evidence &amp; Update</th></tr></thead>
+          <tbody>
+            {% for t in tasks %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ t.title }}</div>
+                <div class="small text-muted">{{ t.project.project_id }} — {{ t.description|truncatechars:60 }}</div>
+              </td>
+              <td class="small">{{ t.due_date }}</td>
+              <td><span class="badge {% if t.priority == 'HIGH' %}bg-danger{% elif t.priority == 'MEDIUM' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ t.get_priority_display }}</span></td>
+              <td><span class="badge {% if t.status == 'COMPLETED' %}bg-success{% elif t.status == 'OVERDUE' %}bg-danger{% elif t.status == 'IN_PROGRESS' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">{{ t.get_status_display }}</span></td>
+              <td>
+                <form method="post" action="{% url 'tasks:update_status' t.id %}" enctype="multipart/form-data" class="d-flex gap-1 align-items-center flex-wrap">
+                  {% csrf_token %}
+                  <select name="status" class="form-select form-select-sm" style="width:125px;">
+                    <option value="PENDING" {% if t.status == 'PENDING' %}selected{% endif %}>Pending</option>
+                    <option value="IN_PROGRESS" {% if t.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+                    <option value="COMPLETED" {% if t.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                  </select>
+                  <input type="text" name="evidence_notes" value="{{ t.evidence_notes }}" class="form-control form-control-sm" placeholder="Evidence note" style="width:130px;">
+                  <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No tasks found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Mandatory Milestones</h6></div>
+      <div class="list-group list-group-flush">
+        {% for ms in milestones %}
+          <div class="list-group-item small d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold">{{ ms.title }}</div>
+              <div class="text-muted">{{ ms.project.project_id }} • Target: {{ ms.target_date }}</div>
+            </div>
+            {% if ms.is_completed %}
+              <span class="badge bg-success">Completed</span>
+            {% elif ms.is_overdue %}
+              <span class="badge bg-danger">Overdue</span>
+            {% else %}
+              <span class="badge bg-warning text-dark">Pending</span>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="p-4 text-center text-muted small">No milestones defined yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

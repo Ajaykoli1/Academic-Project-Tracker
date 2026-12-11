@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Project Phases — {{ project.project_id }}{% endblock %}
+{% block page_title %}10-Phase Project Lifecycle{% endblock %}
+{% block page_subtitle %}{{ project.project_id }}: {{ project.title }} ({{ project.overall_progress }}% Complete){% endblock %}
+
+{% block content %}
+<div class="saas-card mb-4 p-3">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="small">
+      <strong>Rule:</strong> Each mandatory phase unlocks automatically once the previous phase is approved by Admin (unless Admin records an override).
+    </div>
+    <a href="{% url 'projects:detail' project.project_id %}" class="btn btn-sm btn-outline-primary">Back to Project Details</a>
+  </div>
+</div>
+
+<div class="saas-card p-4">
+  {% for ph in phases %}
+  <div class="phase-step {% if ph.status == 'APPROVED' %}approved{% elif ph.status in 'IN_PROGRESS,SUBMITTED,NOT_STARTED' %}active{% elif ph.status in 'MODIFICATION_REQUESTED,REJECTED' %}warning{% endif %}">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+      <div>
+        <h6 class="fw-bold mb-1">Phase {{ ph.phase_number }}: {{ ph.name }}</h6>
+        <div class="small text-muted">{{ ph.description }}</div>
+        {% if ph.required_items %}
+          <div class="mt-1">
+            {% for req in ph.required_items %}
+              <span class="badge bg-light text-dark border me-1">{{ req }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      <div class="text-end">
+        <span class="badge {% if ph.status == 'APPROVED' %}bg-success{% elif ph.status == 'SUBMITTED' %}bg-info text-dark{% elif ph.status == 'LOCKED' %}bg-secondary{% elif ph.status in 'MODIFICATION_REQUESTED,REJECTED' %}bg-warning text-dark{% else %}bg-primary{% endif %}">
+          {{ ph.get_status_display }}
+        </span>
+        <div class="small text-muted mt-1">Target: {{ ph.target_completion_date|default:'-' }}</div>
+        {% if ph.actual_completion_date %}<div class="small text-success">Completed: {{ ph.actual_completion_date }}</div>{% endif %}
+      </div>
+    </div>
+
+    {% if ph.faculty_remarks %}
+      <div class="alert alert-light border small py-2 mb-2"><strong>Faculty/Admin Remarks:</strong> {{ ph.faculty_remarks }}</div>
+    {% endif %}
+    {% if ph.admin_override %}
+      <div class="alert alert-warning small py-2 mb-2"><strong>Admin Override Recorded:</strong> {{ ph.override_reason }}</div>
+    {% endif %}
+
+    <!-- Submission History for this phase -->
+    {% if ph.submissions.all %}
+      <div class="bg-light rounded p-2 mb-2 small">
+        <div class="fw-semibold mb-1">Submission History:</div>
+        {% for sub in ph.submissions.all %}
+          <div class="border-bottom py-1">
+            <span class="fw-semibold">v{{ sub.version }}</span> ({{ sub.created_at|date:'d M Y H:i' }}) —
+            <span class="badge bg-secondary-subtle text-dark">{{ sub.get_status_display }}</span>:
+            {{ sub.summary }}
+            {% if sub.github_link %}<a href="{{ sub.github_link }}" target="_blank" class="ms-2">GitHub</a>{% endif %}
+            {% if sub.external_link %}<a href="{{ sub.external_link }}" target="_blank" class="ms-2">Link</a>{% endif %}
+            {% if sub.admin_remarks %}<div class="text-primary">Review: {{ sub.admin_remarks }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Student Submit Action -->
+    {% if user.is_student_user and ph.is_editable_by_student and ph.phase_number != 10 %}
+      <button class="btn btn-sm btn-brand" data-bs-toggle="collapse" data-bs-target="#submitPhase{{ ph.id }}">
+        <i class="fa-solid fa-upload me-1"></i>Submit Phase {{ ph.phase_number }} Deliverables
+      </button>
+      <div class="collapse mt-3" id="submitPhase{{ ph.id }}">
+        <form method="post" action="{% url 'phases:submit_phase' ph.id %}" enctype="multipart/form-data" class="border rounded p-3 bg-light">
+          {% csrf_token %}
+          <div class="mb-2"><label class="form-label small fw-semibold">Submission Summary *</label>{{ submission_form.summary }}</div>
+          <div class="mb-2"><label class="form-label small fw-semibold">{{ submission_form.key_findings.label }}</label>{{ submission_form.key_findings }}</div>
+          <div class="row g-2 mb-2">
+            <div class="col-md-6"><label class="form-label small fw-semibold">GitHub Link</label>{{ submission_form.github_link }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">External / Demo Link</label>{{ submission_form.external_link }}</div>
+          </div>
+          <div class="mb-3"><label class="form-label small fw-semibold">{{ submission_form.supporting_document.label }}</label>{{ submission_form.supporting_document }}</div>
+          <button class="btn btn-sm btn-success" type="submit">Submit for Admin Review</button>
+        </form>
+      </div>
+    {% endif %}
+
+    <!-- Admin Review / Override Action -->
+    {% if user.is_admin_user %}
+      <form method="post" action="{% url 'phases:admin_review_phase' ph.id %}" class="row g-2 align-items-center mt-2">
+        {% csrf_token %}
+        <div class="col-md-5">
+          <input type="text" name="remarks" class="form-control form-control-sm" placeholder="Admin review remarks or override reason">
+        </div>
+        <div class="col-md-7 d-flex flex-wrap gap-1">
+          {% if ph.status != 'LOCKED' and ph.status != 'APPROVED' %}
+            <button name="action" value="approve" class="btn btn-sm btn-success" type="submit">Approve Phase</button>
+            <button name="action" value="modify" class="btn btn-sm btn-warning" type="submit">Request Changes</button>
+            <button name="action" value="reject" class="btn btn-sm btn-danger" type="submit">Reject</button>
+          {% endif %}
+          {% if ph.status == 'LOCKED' %}
+            <button name="action" value="override_unlock" class="btn btn-sm btn-outline-warning" type="submit">Override &amp; Unlock</button>
+          {% endif %}
+        </div>
+      </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

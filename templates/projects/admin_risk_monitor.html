@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Delay & Risk Monitor{% endblock %}
+{% block page_title %}Deadline, Delay &amp; Risk Monitoring{% endblock %}
+{% block page_subtitle %}Automatically detect overdue projects, missing weekly updates, missed milestones, and inactive repos{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="kpi-card"><div class="kpi-label">On Track</div><div class="kpi-value text-primary">{{ on_track_count }}</div></div></div>
+  <div class="col-md-3"><div class="kpi-card"><div class="kpi-label">Approaching Deadline (&le;14d)</div><div class="kpi-value text-warning">{{ approaching_projects|length }}</div></div></div>
+  <div class="col-md-3"><div class="kpi-card"><div class="kpi-label">Delayed Projects</div><div class="kpi-value text-danger">{{ delayed_projects|length }}</div></div></div>
+  <div class="col-md-3"><div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value text-success">{{ completed_count }}</div></div></div>
+</div>
+
+<!-- Delayed Projects -->
+<div class="saas-card mb-4">
+  <div class="saas-card-header"><h6 class="mb-0 fw-bold text-danger"><i class="fa-solid fa-clock-rotate-left me-2"></i>Delayed Projects</h6></div>
+  <div class="table-responsive">
+    <table class="table table-hover table-modern mb-0">
+      <thead><tr><th>Student Name</th><th>Project Title</th><th>Current Phase</th><th>Progress</th><th>Original Deadline</th><th>Days Delayed</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for p in delayed_projects %}
+        <tr>
+          <td><a href="{% url 'students:admin_student_profile' p.student.id %}" class="fw-semibold text-decoration-none">{{ p.student.full_name }}</a></td>
+          <td>{{ p.project_id }} — {{ p.title }}</td>
+          <td>{% if p.current_phase %}P{{ p.current_phase.phase_number }}: {{ p.current_phase.name }}{% else %}-{% endif %}</td>
+          <td>{{ p.overall_progress }}%</td>
+          <td>{{ p.expected_completion_date }}</td>
+          <td><span class="badge bg-danger">{{ p.days_delayed }} day(s)</span></td>
+          <td>
+            <form method="post" action="{% url 'projects:admin_send_reminder' p.project_id %}" class="d-inline">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" type="submit"><i class="fa-solid fa-bell me-1"></i>Send Reminder</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-4 text-muted">No delayed projects!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Automated Risk Flags -->
+  <div class="col-lg-7">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Automated Risk Identification</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead><tr><th>Student / Project</th><th>Risk Flags</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for item in at_risk_projects %}
+            <tr>
+              <td>
+                <a href="{% url 'students:admin_student_profile' item.project.student.id %}" class="fw-semibold text-decoration-none">{{ item.project.student.full_name }}</a>
+                <div class="small text-muted">{{ item.project.project_id }} — {{ item.project.title|truncatechars:35 }}</div>
+              </td>
+              <td>
+                {% for f in item.flags %}
+                  <span class="badge bg-warning-subtle text-dark me-1 mb-1">{{ f }}</span>
+                {% endfor %}
+              </td>
+              <td>
+                <form method="post" action="{% url 'projects:admin_send_reminder' item.project.project_id %}">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-primary" type="submit">Remind</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-center py-4 text-muted">No automated risk flags detected.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deadline Calendar (Upcoming Milestones) -->
+  <div class="col-lg-5">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold"><i class="fa-regular fa-calendar me-2"></i>Milestone Deadline Calendar</h6></div>
+      <div class="list-group list-group-flush" style="max-height: 420px; overflow-y: auto;">
+        {% for ms in upcoming_milestones %}
+          <div class="list-group-item d-flex justify-content-between align-items-center small">
+            <div>
+              <div class="fw-semibold">{{ ms.title }}</div>
+              <div class="text-muted">{{ ms.project.project_id }} — {{ ms.project.student.full_name }}</div>
+            </div>
+            <span class="badge {% if ms.is_overdue %}bg-danger{% else %}bg-info text-dark{% endif %}">{{ ms.target_date }}</span>
+          </div>
+        {% empty %}
+          <div class="p-4 text-center text-muted small">No upcoming milestones scheduled.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

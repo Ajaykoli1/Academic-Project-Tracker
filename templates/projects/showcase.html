@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Project Showcase{% endblock %}
+{% block page_title %}Academic Project Showcase{% endblock %}
+{% block page_subtitle %}Selected completed student innovations approved for institutional display{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <form method="get" class="d-flex gap-2">
+    <select name="year" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All Academic Years</option>
+      {% for ay in academic_years %}
+        <option value="{{ ay.id }}" {% if selected_year == ay.id|stringformat:'s' %}selected{% endif %}>{{ ay.name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="row g-4">
+  {% for sc in showcases %}
+    <div class="col-md-6 col-lg-4">
+      <div class="saas-card h-100 d-flex flex-column">
+        {% if sc.featured_image %}
+          <img src="{{ sc.featured_image.url }}" class="card-img-top object-fit-cover" style="height:180px;" alt="{{ sc.project.title }}">
+        {% else %}
+          <div class="bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="height:140px;">
+            <i class="fa-solid fa-trophy fa-3x"></i>
+          </div>
+        {% endif %}
+        <div class="saas-card-body flex-grow-1 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge bg-primary-subtle text-primary">{{ sc.project.academic_year.name }}</span>
+            <span class="small text-muted">{{ sc.project.project_id }}</span>
+          </div>
+          <h6 class="fw-bold mb-1">{{ sc.project.title }}</h6>
+          <div class="small text-muted mb-2">By {{ sc.project.student.full_name }} ({{ sc.project.student.department.code }})</div>
+          <p class="small flex-grow-1">{{ sc.highlight_summary|truncatechars:160 }}</p>
+          <div class="small text-primary mb-3"><strong>Tech:</strong> {{ sc.project.technology_stack }}</div>
+          <div class="d-flex gap-2">
+            {% if sc.demo_link or sc.project.deployment_url %}
+              <a href="{{ sc.demo_link|default:sc.project.deployment_url }}" target="_blank" class="btn btn-sm btn-brand flex-grow-1">Demo Link</a>
+            {% endif %}
+            {% if sc.project.github_repo_url %}
+              <a href="{{ sc.project.github_repo_url }}" target="_blank" class="btn btn-sm btn-outline-dark">GitHub</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="saas-card p-5 text-center text-muted">No projects have been published to the Showcase yet.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Progress Updates — {{ project.project_id }}{% endblock %}
+{% block page_title %}Progress Tracking &amp; History{% endblock %}
+{% block page_subtitle %}{{ project.project_id }}: {{ project.title }} — Immutable chronological progress records{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="small text-muted">Overall Calculated Progress: <strong class="text-primary">{{ project.overall_progress }}%</strong></div>
+  {% if user.is_student_user %}
+    <a href="{% url 'progress:add_progress' project.project_id %}" class="btn btn-sm btn-brand"><i class="fa-solid fa-plus me-1"></i>Add Weekly Progress Update</a>
+  {% endif %}
+</div>
+
+<div class="saas-card mb-4">
+  <div class="saas-card-header"><h6 class="mb-0 fw-bold">Progress Over Time (From Saved Records)</h6></div>
+  <div class="saas-card-body"><div class="chart-container"><canvas id="progressHistoryChart"></canvas></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Submitted Progress Updates ({{ updates|length }})</h6></div>
+      <div class="saas-card-body">
+        {% for u in updates %}
+        <div class="border rounded-3 p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <span class="badge bg-primary">{{ u.progress_percentage }}%</span>
+              <strong class="ms-2 small">{{ u.update_date }}</strong>
+              <span class="badge bg-light text-dark ms-1">{{ u.phase.name|default:'General' }}</span>
+            </div>
+            {% if user.is_student_user %}
+              <a href="{% url 'progress:edit_progress' u.id %}" class="btn btn-sm btn-outline-secondary py-0">Edit (Audited)</a>
+            {% endif %}
+          </div>
+          <div class="small mb-1"><strong>Work Completed:</strong> {{ u.work_completed }}</div>
+          <div class="small mb-1"><strong>Work in Progress:</strong> {{ u.work_in_progress }}</div>
+          {% if u.challenges_faced %}<div class="small mb-1"><strong>Challenges:</strong> {{ u.challenges_faced }}</div>{% endif %}
+          <div class="small mb-1"><strong>Next Week Plan:</strong> {{ u.next_week_plan }}</div>
+          {% if u.github_commit_url %}<div class="small"><a href="{{ u.github_commit_url }}" target="_blank">GitHub Commit Link</a></div>{% endif %}
+          <div class="small text-muted mt-1">Submitted by {{ u.submitted_by.display_name|default:'Student' }} on {{ u.created_at|date:'d M Y H:i' }}</div>
+
+          {% if u.admin_comment %}
+            <div class="alert alert-info py-2 mt-2 mb-0 small"><strong>Staff / Mentor Comment:</strong> {{ u.admin_comment }}</div>
+          {% elif user.is_staff_reviewer %}
+            <form method="post" action="{% url 'progress:admin_comment' u.id %}" class="d-flex gap-2 mt-2">
+              {% csrf_token %}
+              <input type="text" name="admin_comment" class="form-control form-control-sm" placeholder="Comment on this progress update...">
+              <button class="btn btn-sm btn-outline-primary" type="submit">Comment</button>
+            </form>
+          {% endif %}
+        </div>
+        {% empty %}
+        <div class="text-center py-4 text-muted small">No weekly progress updates logged yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Immutable Progress Audit Trail</h6></div>
+      <div class="list-group list-group-flush" style="max-height: 550px; overflow-y: auto;">
+        {% for h in history_entries %}
+          <div class="list-group-item small">
+            <div class="d-flex justify-content-between">
+              <strong>{{ h.get_event_type_display }} ({{ h.new_percentage }}%)</strong>
+              <span class="text-muted">{{ h.created_at|date:'d M Y H:i' }}</span>
+            </div>
+            <div class="text-muted">By {{ h.recorded_by.display_name|default:'System' }} {% if h.previous_percentage is not None %}• Prev: {{ h.previous_percentage }}%{% endif %}</div>
+          </div>
+        {% empty %}
+          <div class="p-4 text-center text-muted small">No historical entries yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  fetch("{% url 'reports:api_project_charts' project.project_id %}")
+    .then(r => r.json())
+    .then(data => {
+      new Chart(document.getElementById('progressHistoryChart'), {
+        type: 'line',
+        data: {
+          labels: data.progress_over_time.labels.length ? data.progress_over_time.labels : ['Start'],
+          datasets: [{
+            label: 'Reported Progress %',
+            data: data.progress_over_time.data.length ? data.progress_over_time.data : [0],
+            borderColor: '#1D4ED8',
+            backgroundColor: 'rgba(29,78,216,0.12)',
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+      });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Project Documents{% endblock %}
+{% block page_title %}Project Document Vault{% endblock %}
+{% block page_subtitle %}{{ project.project_id }} • Organized &amp; role-secured storage{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Upload Document</h6></div>
+      <div class="saas-card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors|join:', ' }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <div class="small text-muted mb-3">Max 20 MB. Executables are blocked. Allowed: PDF, Office docs, images, ZIP, CSV, MD.</div>
+          <button class="btn btn-brand w-100" type="submit"><i class="fa-solid fa-upload me-1"></i>Upload File</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Uploaded Deliverables ({{ documents|length }})</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead><tr><th>Title</th><th>Type</th><th>Phase</th><th>Size</th><th>Uploaded</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for doc in documents %}
+            <tr>
+              <td><div class="fw-semibold">{{ doc.title }}</div><div class="small text-muted">{{ doc.original_filename }}</div></td>
+              <td><span class="badge bg-light text-dark">{{ doc.get_document_type_display }}</span></td>
+              <td>{% if doc.phase %}P{{ doc.phase.phase_number }}{% else %}General{% endif %}</td>
+              <td>{{ doc.file_size|filesizeformat }}</td>
+              <td class="small">{{ doc.uploaded_at|date:'d M Y' }}</td>
+              <td class="d-flex gap-1">
+                {% if doc.is_image or doc.is_pdf %}
+                  <a href="{% url 'projects:download_document' doc.id %}?inline=1" target="_blank" class="btn btn-sm btn-outline-info">Preview</a>
+                {% endif %}
+                <a href="{% url 'projects:download_document' doc.id %}" class="btn btn-sm btn-outline-primary">Download</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center py-4 text-muted">No documents uploaded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

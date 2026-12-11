@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}My Evaluation Results{% endblock %}
+{% block page_title %}Published Evaluation Results{% endblock %}
+{% block page_subtitle %}Official 100-mark assessment rubric for your project{% endblock %}
+
+{% block content %}
+{% for ev in evaluations %}
+<div class="saas-card mb-4">
+  <div class="saas-card-header">
+    <h6 class="mb-0 fw-bold">{{ ev.project.project_id }}: {{ ev.project.title }}</h6>
+    <span class="badge bg-success fs-6">{{ ev.total_marks }} / 100 — {{ ev.grade }}</span>
+  </div>
+  <div class="saas-card-body">
+    <div class="table-responsive">
+      <table class="table table-bordered table-modern mb-3">
+        <thead><tr><th>Criteria</th><th>Max Marks</th><th>Awarded Marks</th></tr></thead>
+        <tbody>
+          <tr><td>Problem Identification</td><td>10</td><td class="fw-semibold">{{ ev.problem_identification }}</td></tr>
+          <tr><td>Creativity and Innovation</td><td>15</td><td class="fw-semibold">{{ ev.creativity_innovation }}</td></tr>
+          <tr><td>Technical Implementation</td><td>25</td><td class="fw-semibold">{{ ev.technical_implementation }}</td></tr>
+          <tr><td>Functionality and Demonstration</td><td>20</td><td class="fw-semibold">{{ ev.functionality_demo }}</td></tr>
+          <tr><td>Documentation and GitHub</td><td>10</td><td class="fw-semibold">{{ ev.documentation_github }}</td></tr>
+          <tr><td>Presentation</td><td>10</td><td class="fw-semibold">{{ ev.presentation }}</td></tr>
+          <tr><td>Individual Understanding</td><td>10</td><td class="fw-semibold">{{ ev.individual_understanding }}</td></tr>
+          <tr class="table-primary fw-bold"><td>Total</td><td>100</td><td>{{ ev.total_marks }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    {% if ev.remarks %}<div class="alert alert-info small mb-0"><strong>Evaluator Remarks:</strong> {{ ev.remarks }}</div>{% endif %}
+  </div>
+</div>
+{% empty %}
+<div class="saas-card p-5 text-center text-muted">No published evaluation results available yet.</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}{{ query.query_id }} — {{ query.subject }}{% endblock %}
+{% block page_title %}{{ query.query_id }}: {{ query.subject }}{% endblock %}
+{% block page_subtitle %}{{ query.student.full_name }} ({{ query.student.enrollment_number }}) • {{ query.get_category_display }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="saas-card mb-4">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Conversation Thread</h6>
+        <span class="badge {% if query.status == 'RESOLVED' %}bg-success{% elif query.status == 'ANSWERED' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">{{ query.get_status_display }}</span>
+      </div>
+      <div class="saas-card-body">
+        {% for m in thread %}
+          <div class="p-3 rounded-3 mb-3 border {% if m.sender.is_staff_reviewer %}bg-primary-subtle border-primary-subtle{% else %}bg-light{% endif %}">
+            <div class="d-flex justify-content-between small mb-1">
+              <strong>{{ m.sender.display_name|default:'User' }} {% if m.sender.is_staff_reviewer %}<span class="badge bg-primary">{{ m.sender.get_role_display }}</span>{% endif %}</strong>
+              <span class="text-muted">{{ m.created_at|date:'d M Y H:i' }}</span>
+            </div>
+            <div class="small">{{ m.message|linebreaksbr }}</div>
+          </div>
+        {% endfor %}
+
+        <hr>
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-2"><label class="form-label small fw-semibold">Reply Message</label>{{ form.message }}</div>
+          <div class="mb-3"><label class="form-label small fw-semibold">Attachment (Optional)</label>{{ form.attachment }}</div>
+          {% if user.is_staff_reviewer %}
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-brand" type="submit">Send Reply</button>
+              <button class="btn btn-outline-warning" type="submit" name="set_status" value="IN_PROGRESS">Mark In Progress</button>
+              <button class="btn btn-success" type="submit" name="set_status" value="RESOLVED">Mark Resolved</button>
+              <button class="btn btn-outline-danger" type="submit" name="set_status" value="OPEN">Reopen</button>
+            </div>
+          {% else %}
+            <button class="btn btn-brand" type="submit">Send Reply</button>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Ticket Details</h6></div>
+      <div class="saas-card-body small">
+        <div class="mb-2"><strong>Query ID:</strong> {{ query.query_id }}</div>
+        <div class="mb-2"><strong>Student:</strong> {{ query.student.full_name }}</div>
+        <div class="mb-2"><strong>Project:</strong> {{ query.project.project_id|default:'General' }}</div>
+        <div class="mb-2"><strong>Date Raised:</strong> {{ query.created_at|date:'d M Y H:i' }}</div>
+        <div class="mb-2"><strong>Status:</strong> {{ query.get_status_display }}</div>
+        {% if query.resolved_at %}<div><strong>Resolved On:</strong> {{ query.resolved_at|date:'d M Y H:i' }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

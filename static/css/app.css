@@ -1,0 +1,331 @@
+:root {
+  --brand-navy: #0F2942;
+  --brand-navy-dark: #0A1D30;
+  --brand-royal: #1D4ED8;
+  --brand-royal-light: #EFF6FF;
+  --brand-accent: #0EA5E9;
+  --brand-bg: #F4F7FB;
+  --brand-surface: #FFFFFF;
+  --brand-border: #E2E8F0;
+  --brand-text: #0F172A;
+  --brand-muted: #64748B;
+  --sidebar-width: 268px;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--brand-bg);
+  color: var(--brand-text);
+  overflow-x: hidden;
+}
+
+/* Sidebar */
+.app-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+.app-sidebar {
+  width: var(--sidebar-width);
+  background: linear-gradient(180deg, var(--brand-navy) 0%, var(--brand-navy-dark) 100%);
+  color: #E2E8F0;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1040;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease;
+  box-shadow: 4px 0 24px rgba(15, 41, 66, 0.12);
+}
+
+.sidebar-brand {
+  padding: 1.35rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-brand .brand-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2563EB, #38BDF8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 0.75rem;
+}
+
+.sidebar-section-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94A3B8;
+  padding: 0.65rem 0.85rem 0.25rem;
+  font-weight: 600;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.62rem 0.88rem;
+  margin-bottom: 0.2rem;
+  border-radius: 10px;
+  color: #CBD5E1;
+  text-decoration: none;
+  font-size: 0.89rem;
+  font-weight: 500;
+  transition: all 0.18s ease;
+}
+
+.sidebar-link i {
+  width: 20px;
+  text-align: center;
+  margin-right: 0.65rem;
+  font-size: 0.92rem;
+}
+
+.sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+.sidebar-link.active {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.92), rgba(29, 78, 216, 0.8));
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3);
+}
+
+.app-main {
+  margin-left: var(--sidebar-width);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Topbar */
+.app-topbar {
+  background: var(--brand-surface);
+  border-bottom: 1px solid var(--brand-border);
+  padding: 0.8rem 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-content {
+  padding: 1.5rem;
+  flex: 1;
+}
+
+/* SaaS Cards */
+.saas-card {
+  background: var(--brand-surface);
+  border: 1px solid var(--brand-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.saas-card-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--brand-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.saas-card-body {
+  padding: 1.25rem;
+}
+
+.kpi-card {
+  background: var(--brand-surface);
+  border: 1px solid var(--brand-border);
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  height: 100%;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 41, 66, 0.06);
+}
+
+.kpi-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+}
+
+.kpi-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--brand-navy);
+}
+
+.kpi-label {
+  font-size: 0.79rem;
+  color: var(--brand-muted);
+  font-weight: 500;
+}
+
+/* Progress & Badges */
+.progress-pill {
+  height: 10px;
+  border-radius: 999px;
+  background-color: #E2E8F0;
+  overflow: hidden;
+}
+
+.progress-pill .progress-bar {
+  background: linear-gradient(90deg, var(--brand-royal), var(--brand-accent));
+  border-radius: 999px;
+}
+
+.status-badge {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.32rem 0.65rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.btn-brand {
+  background-color: var(--brand-royal);
+  border-color: var(--brand-royal);
+  color: #fff;
+  font-weight: 500;
+  border-radius: 9px;
+}
+
+.btn-brand:hover {
+  background-color: #1E40AF;
+  border-color: #1E40AF;
+  color: #fff;
+}
+
+/* Phase Timeline */
+.phase-step {
+  border-left: 3px solid #CBD5E1;
+  padding-left: 1.25rem;
+  position: relative;
+  padding-bottom: 1.35rem;
+}
+
+.phase-step::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #94A3B8;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px #CBD5E1;
+  position: absolute;
+  left: -8.5px;
+  top: 4px;
+}
+
+.phase-step.approved {
+  border-left-color: #10B981;
+}
+.phase-step.approved::before {
+  background: #10B981;
+  box-shadow: 0 0 0 2px #A7F3D0;
+}
+
+.phase-step.active {
+  border-left-color: #2563EB;
+}
+.phase-step.active::before {
+  background: #2563EB;
+  box-shadow: 0 0 0 3px #BFDBFE;
+}
+
+.phase-step.warning {
+  border-left-color: #F59E0B;
+}
+.phase-step.warning::before {
+  background: #F59E0B;
+  box-shadow: 0 0 0 2px #FDE68A;
+}
+
+/* Auth layout */
+.auth-bg {
+  min-height: 100vh;
+  background: radial-gradient(circle at top right, #1D4ED8 0%, #0F2942 45%, #091829 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.auth-card {
+  background: #FFFFFF;
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  max-width: 980px;
+  width: 100%;
+}
+
+.auth-brand-panel {
+  background: linear-gradient(155deg, #0F2942 0%, #1D4ED8 100%);
+  color: #fff;
+  padding: 2.5rem;
+}
+
+.chart-container {
+  position: relative;
+  height: 290px;
+  width: 100%;
+}
+
+.table-modern th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-muted);
+  font-weight: 600;
+  background-color: #F8FAFC;
+  border-bottom: 1px solid var(--brand-border);
+}
+
+.table-modern td {
+  vertical-align: middle;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 991.98px) {
+  .app-sidebar {
+    transform: translateX(-100%);
+  }
+  .app-sidebar.open {
+    transform: translateX(0);
+  }
+  .app-main {
+    margin-left: 0;
+  }
+}

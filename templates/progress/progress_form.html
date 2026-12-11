@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit Progress Update{% else %}Add Progress Update{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Progress Update (Audit Preserved){% else %}Add Weekly Progress Update{% endif %}{% endblock %}
+{% block page_subtitle %}{{ project.project_id }}: {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="saas-card" style="max-width: 820px;">
+  <div class="saas-card-body">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-md-5"><label class="form-label small fw-semibold">Current Phase</label>{{ form.phase }}</div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Update Date *</label>{{ form.update_date }}</div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">Progress % (0-100) *</label>{{ form.progress_percentage }}</div>
+        <div class="col-12"><label class="form-label small fw-semibold">Work Completed *</label>{{ form.work_completed }}</div>
+        <div class="col-12"><label class="form-label small fw-semibold">Work in Progress *</label>{{ form.work_in_progress }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Challenges Faced</label>{{ form.challenges_faced }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Next Week's Plan *</label>{{ form.next_week_plan }}</div>
+        <div class="col-12"><label class="form-label small fw-semibold">GitHub Commit / Repository Link</label>{{ form.github_commit_url }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Screenshot (Optional)</label>{{ form.screenshot }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Supporting Document (Optional)</label>{{ form.supporting_document }}</div>
+      </div>
+      <div class="mt-4 d-flex gap-2 justify-content-end">
+        <a href="{% url 'progress:project_progress' project.project_id %}" class="btn btn-outline-secondary">Cancel</a>
+        <button class="btn btn-brand" type="submit">Save Progress Update</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

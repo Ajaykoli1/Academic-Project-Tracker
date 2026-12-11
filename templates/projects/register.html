@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit Proposal{% else %}Register Project{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Edit &amp; Resubmit Proposal ({{ project.project_id }}){% else %}Project Registration{% endif %}{% endblock %}
+{% block page_subtitle %}Submit your project proposal or save as a draft{% endblock %}
+
+{% block content %}
+<div class="saas-card">
+  <div class="saas-card-header">
+    <h6 class="mb-0 fw-bold">Structured Project Registration Form</h6>
+    <span class="badge bg-primary-subtle text-primary">{{ student.academic_year.name }}</span>
+  </div>
+  <div class="saas-card-body">
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger small">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label small fw-semibold">1. Project Title *</label>
+          {{ form.title }}
+          {% if form.title.errors %}<div class="text-danger small">{{ form.title.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">2. Academic Year *</label>
+          {{ form.academic_year }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">3. Project Category *</label>
+          {{ form.category }}
+          {% if form.category.errors %}<div class="text-danger small">{{ form.category.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">4. Project Domain *</label>
+          {{ form.domain }}
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">5. Problem Statement *</label>
+          {{ form.problem_statement }}
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">6. Project Description *</label>
+          {{ form.description }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">7. Objectives *</label>
+          {{ form.objectives }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">8. Proposed Solution *</label>
+          {{ form.proposed_solution }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">9. Technology Stack *</label>
+          {{ form.technology_stack }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">10. GitHub Repository URL (Optional)</label>
+          {{ form.github_repo_url }}
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">11. Expected Outcome *</label>
+          {{ form.expected_outcome }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">12. Project Start Date</label>
+          {{ form.start_date }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">13. Expected Completion Date</label>
+          {{ form.expected_completion_date }}
+          {% if form.expected_completion_date.errors %}<div class="text-danger small">{{ form.expected_completion_date.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">14. Individual / Team Project</label>
+          {{ form.project_type }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">15. Team Member Details (if Team)</label>
+          {{ form.team_member_details }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Team Enrollment IDs (Optional)</label>
+          {{ form.team_member_enrollments }}
+          <div class="form-text small">Registered teammates get shared access to this project.</div>
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Reference Document (Optional)</label>
+          {{ form.reference_document }}
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex justify-content-end gap-2">
+        <button type="submit" name="submit_action" value="draft" class="btn btn-outline-secondary">
+          <i class="fa-regular fa-floppy-disk me-1"></i>Save as Draft
+        </button>
+        <button type="submit" name="submit_action" value="submit" class="btn btn-brand">
+          <i class="fa-solid fa-paper-plane me-1"></i>Submit Proposal for Approval
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

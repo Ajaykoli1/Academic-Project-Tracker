@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Student Profile{% endblock %}
+{% block page_subtitle %}{{ student.enrollment_number }} • {{ student.academic_year.name }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="saas-card text-center p-4">
+      {% if user.profile_picture %}
+        <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle mx-auto mb-3 object-fit-cover" style="width:96px;height:96px;">
+      {% else %}
+        <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center mx-auto mb-3" style="width:96px;height:96px;font-size:2rem;">
+          {{ student.full_name|slice:":1" }}
+        </div>
+      {% endif %}
+      <h5 class="fw-bold mb-1">{{ student.full_name }}</h5>
+      <div class="text-muted small mb-2">{{ student.enrollment_number }}</div>
+      <span class="badge bg-primary-subtle text-primary mb-3">{{ student.department.name }}</span>
+      <div class="text-start small border-top pt-3">
+        <div class="mb-2"><strong>Email:</strong> {{ user.email }}</div>
+        <div class="mb-2"><strong>Year &amp; Sem:</strong> {{ student.academic_year.name }} (Sem {{ student.semester }})</div>
+        <div class="mb-2"><strong>Section / Batch:</strong> Sec {{ student.display_section }} / {{ student.batch }}</div>
+        <div class="mb-2"><strong>Faculty Mentor:</strong> {{ student.assigned_mentor.name|default:'Not Assigned' }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Update Contact &amp; Portfolio Links</h6></div>
+      <div class="saas-card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Mobile Number</label>
+              {{ form.mobile_number }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Profile Picture</label>
+              {{ form.profile_picture }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">GitHub Profile URL</label>
+              {{ form.github_url }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">LinkedIn Profile URL</label>
+              {{ form.linkedin_url }}
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Bio / Technical Interests</label>
+              {{ form.bio }}
+            </div>
+          </div>
+          <div class="mt-3 text-end">
+            <button class="btn btn-brand" type="submit">Save Profile Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

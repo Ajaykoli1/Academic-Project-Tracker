@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Feedback #{{ fb.id }}{% endblock %}
+{% block page_title %}Feedback Discussion — {{ fb.project.project_id }}{% endblock %}
+{% block page_subtitle %}{{ fb.get_category_display }} • Priority: {{ fb.get_priority_display }} • Status: {{ fb.get_status_display }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="saas-card mb-4">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Feedback Details</h6>
+        <span class="badge bg-primary-subtle text-primary">{{ fb.get_status_display }}</span>
+      </div>
+      <div class="saas-card-body small">
+        <p><strong>Given By:</strong> {{ fb.given_by.display_name|default:'Administrator' }} on {{ fb.created_at|date:'d M Y H:i' }}</p>
+        <p><strong>Feedback Description:</strong><br>{{ fb.description }}</p>
+        <p class="mb-0"><strong>Improvement Suggestions:</strong><br>{{ fb.improvement_suggestions }}</p>
+      </div>
+    </div>
+
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Replies &amp; Revisions</h6></div>
+      <div class="saas-card-body">
+        {% for r in replies %}
+          <div class="border rounded p-3 mb-2 small {% if r.author.is_staff_reviewer %}bg-light{% endif %}">
+            <div class="d-flex justify-content-between mb-1">
+              <strong>{{ r.author.display_name|default:'User' }} <span class="badge bg-secondary-subtle text-dark">{{ r.get_action_taken_display }}</span></strong>
+              <span class="text-muted">{{ r.created_at|date:'d M Y H:i' }}</span>
+            </div>
+            <div>{{ r.message }}</div>
+            {% if r.revised_work_file %}
+              <div class="mt-1"><span class="badge bg-info text-dark">Revised file attached: {{ r.revised_work_file.name }}</span></div>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="text-muted small">No replies yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Respond / Update Status</h6></div>
+      <div class="saas-card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-2"><label class="form-label small fw-semibold">Action</label>{{ form.action_taken }}</div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Message *</label>{{ form.message }}</div>
+          <div class="mb-3"><label class="form-label small fw-semibold">Upload Revised Work (Optional)</label>{{ form.revised_work_file }}</div>
+          <button class="btn btn-brand w-100" type="submit">Submit Response</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

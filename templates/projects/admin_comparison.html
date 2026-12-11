@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Project Comparison{% endblock %}
+{% block page_title %}Cross-Institutional Project Comparison{% endblock %}
+{% block page_subtitle %}Compare registrations, completion rates, and average progress across years, departments, sections, and categories{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">By Academic Year</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead><tr><th>Year</th><th>Students</th><th>Projects</th><th>Completed</th><th>Avg Progress</th></tr></thead>
+          <tbody>
+            {% for y in by_year %}
+            <tr><td class="fw-semibold">{{ y.name }}</td><td>{{ y.total_students }}</td><td>{{ y.total_projects }}</td><td>{{ y.completed }}</td><td>{{ y.avg_progress|default:0|floatformat:1 }}%</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">By Department</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead><tr><th>Department</th><th>Students</th><th>Projects</th><th>Completed</th><th>Avg Progress</th></tr></thead>
+          <tbody>
+            {% for d in by_dept %}
+            <tr><td class="fw-semibold">{{ d.code }} - {{ d.name }}</td><td>{{ d.total_students }}</td><td>{{ d.total_projects }}</td><td>{{ d.completed }}</td><td>{{ d.avg_progress|default:0|floatformat:1 }}%</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">By Section</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead><tr><th>Year / Dept / Section</th><th>Students</th><th>Projects</th><th>Completed</th><th>Avg Progress</th></tr></thead>
+          <tbody>
+            {% for s in by_section %}
+            <tr><td class="fw-semibold">{{ s.academic_year__name }} • {{ s.department__code }} • Sec {{ s.section_label }}</td><td>{{ s.student_count }}</td><td>{{ s.project_count }}</td><td>{{ s.completed_count }}</td><td>{{ s.avg_progress|default:0|floatformat:1 }}%</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">By Project Category</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead><tr><th>Category</th><th>Year</th><th>Projects</th><th>Completed</th><th>Avg Progress</th></tr></thead>
+          <tbody>
+            {% for c in by_category %}
+            <tr><td class="fw-semibold">{{ c.name }}</td><td>{{ c.academic_year.code }}</td><td>{{ c.total_projects }}</td><td>{{ c.completed }}</td><td>{{ c.avg_progress|default:0|floatformat:1 }}%</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

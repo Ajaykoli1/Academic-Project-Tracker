@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Reports &amp; Exports{% endblock %}
+{% block page_title %}Reports &amp; Export Center{% endblock %}
+{% block page_subtitle %}Generate institutional Excel (.xlsx), PDF, and CSV reports with dynamic filters{% endblock %}
+
+{% block content %}
+<div class="saas-card mb-4">
+  <div class="saas-card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <input type="hidden" name="preview" value="{{ preview_key }}">
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Academic Year</label>
+        <select name="year" class="form-select form-select-sm">
+          <option value="">All Years</option>
+          {% for ay in academic_years %}<option value="{{ ay.id }}" {% if filters.year == ay.id|stringformat:'s' %}selected{% endif %}>{{ ay.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Department</label>
+        <select name="department" class="form-select form-select-sm">
+          <option value="">All Depts</option>
+          {% for d in departments %}<option value="{{ d.id }}" {% if filters.department == d.id|stringformat:'s' %}selected{% endif %}>{{ d.code }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          {% for val, lbl in status_choices %}<option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Date Range</label>
+        <div class="input-group input-group-sm">
+          <input type="date" name="date_from" value="{{ filters.date_from }}" class="form-control">
+          <input type="date" name="date_to" value="{{ filters.date_to }}" class="form-control">
+        </div>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button class="btn btn-sm btn-brand flex-grow-1" type="submit">Apply Filters</button>
+        <a href="{% url 'reports:hub' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 10 Report Cards -->
+<div class="row g-3 mb-4">
+  {% for key, name, desc in report_definitions %}
+  <div class="col-md-6 col-xl-4">
+    <div class="saas-card h-100 d-flex flex-column {% if preview_key == key %}border-primary border-2{% endif %}">
+      <div class="saas-card-body flex-grow-1">
+        <h6 class="fw-bold mb-1">{{ name }}</h6>
+        <p class="small text-muted mb-3">{{ desc }}</p>
+      </div>
+      <div class="px-3 pb-3 d-flex gap-1 flex-wrap">
+        <a href="?preview={{ key }}&year={{ filters.year }}&department={{ filters.department }}&status={{ filters.status }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}" class="btn btn-sm btn-outline-dark">Preview</a>
+        <a href="{% url 'reports:export' key 'xlsx' %}?year={{ filters.year }}&department={{ filters.department }}&status={{ filters.status }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}" class="btn btn-sm btn-success"><i class="fa-solid fa-file-excel me-1"></i>Excel</a>
+        <a href="{% url 'reports:export' key 'pdf' %}?year={{ filters.year }}&department={{ filters.department }}&status={{ filters.status }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}" class="btn btn-sm btn-danger"><i class="fa-solid fa-file-pdf me-1"></i>PDF</a>
+        <a href="{% url 'reports:export' key 'csv' %}?year={{ filters.year }}&department={{ filters.department }}&status={{ filters.status }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}" class="btn btn-sm btn-outline-primary">CSV</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Live Preview Table -->
+<div class="saas-card">
+  <div class="saas-card-header">
+    <h6 class="mb-0 fw-bold">Preview: {{ preview_title }} ({{ total_row_count }} total rows)</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover table-modern mb-0">
+      <thead><tr>{% for h in preview_headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in preview_rows %}
+          <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+        {% empty %}
+          <tr><td colspan="{{ preview_headers|length|default:1 }}" class="text-center py-4 text-muted">No rows match the selected filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

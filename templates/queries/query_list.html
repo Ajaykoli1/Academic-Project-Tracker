@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Queries &amp; Support{% endblock %}
+{% block page_title %}{% if user.is_staff_reviewer %}Student Query Management{% else %}Ask Admin / Faculty — My Queries{% endif %}{% endblock %}
+{% block page_subtitle %}Internal ticketed communication between Students and Administrators{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Open</div><div class="kpi-value text-danger">{{ counts.open }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">In Progress</div><div class="kpi-value text-warning">{{ counts.in_progress }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Answered</div><div class="kpi-value text-info">{{ counts.answered }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Resolved</div><div class="kpi-value text-success">{{ counts.resolved }}</div></div></div>
+</div>
+
+<div class="saas-card mb-3 p-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <form method="get" class="d-flex flex-wrap gap-2 flex-grow-1">
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" style="max-width:240px;" placeholder="Search Query ID, subject, student...">
+      <select name="status" class="form-select form-select-sm" style="max-width:160px;">
+        <option value="">All Statuses</option>
+        {% for val, lbl in status_choices %}<option value="{{ val }}" {% if status_q == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+      </select>
+      <select name="category" class="form-select form-select-sm" style="max-width:180px;">
+        <option value="">All Categories</option>
+        {% for val, lbl in category_choices %}<option value="{{ val }}" {% if cat_q == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-sm btn-brand" type="submit">Filter</button>
+    </form>
+    {% if user.is_student_user %}
+      <a href="{% url 'queries:create' %}" class="btn btn-sm btn-brand"><i class="fa-solid fa-plus me-1"></i>Raise New Query</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="saas-card">
+  <div class="table-responsive">
+    <table class="table table-hover table-modern mb-0">
+      <thead><tr><th>Query ID</th><th>Student</th><th>Subject</th><th>Category</th><th>Raised</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for q in queries %}
+        <tr>
+          <td class="fw-semibold">{{ q.query_id }}</td>
+          <td>{{ q.student.full_name }} <div class="small text-muted">{{ q.student.enrollment_number }}</div></td>
+          <td>{{ q.subject }}</td>
+          <td><span class="badge bg-light text-dark">{{ q.get_category_display }}</span></td>
+          <td class="small">{{ q.created_at|date:'d M Y H:i' }}</td>
+          <td><span class="badge {% if q.status == 'RESOLVED' %}bg-success{% elif q.status == 'ANSWERED' %}bg-info text-dark{% elif q.status == 'IN_PROGRESS' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ q.get_status_display }}</span></td>
+          <td><a href="{% url 'queries:detail' q.query_id %}" class="btn btn-sm btn-outline-primary">Open Ticket</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-4 text-muted">No queries found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Student Login{% endblock %}
+{% block auth_content %}
+<div class="auth-bg">
+  <div class="auth-card row g-0">
+    <div class="col-lg-5 auth-brand-panel d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-4">
+          <div class="rounded-3 bg-white text-primary fw-bold d-flex align-items-center justify-content-center" style="width:42px;height:42px;">A</div>
+          <div>
+            <div class="fw-bold fs-5 lh-sm">ACADEMIC PROJECT TRACKER</div>
+            <div class="small text-info">One Student, One Project</div>
+          </div>
+        </div>
+        <h3 class="fw-bold mb-3">Monitor Your Complete Academic Project Journey</h3>
+        <p class="text-light opacity-75 small">
+          University's unified platform to register proposals, track all 10 project phases, submit weekly progress updates, collaborate with faculty mentors, and build your project portfolio.
+        </p>
+      </div>
+      <div class="mt-4 pt-3 border-top border-light border-opacity-25 small">
+        <div class="text-light opacity-75 mb-2">Staff &amp; Faculty Access</div>
+        <div class="d-grid gap-2">
+          <a href="{% url 'accounts:faculty_login' %}" class="btn btn-outline-light btn-sm">
+            <i class="fa-solid fa-chalkboard-user me-2"></i>Faculty Login Portal
+          </a>
+          <a href="{% url 'accounts:admin_login' %}" class="btn btn-outline-light btn-sm">
+            <i class="fa-solid fa-user-shield me-2"></i>Admin Login Portal
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7 p-4 p-md-5">
+      <div class="mb-4">
+        <h4 class="fw-bold text-dark mb-1">Student Sign In</h4>
+        <p class="text-muted small mb-0">Sign in with your Enrollment Number or College Email</p>
+      </div>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }} small py-2">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">{{ form.identifier.label }}</label>
+          {{ form.identifier }}
+          {% if form.identifier.errors %}<div class="text-danger small mt-1">{{ form.identifier.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between">
+            <label class="form-label small fw-semibold">{{ form.password.label }}</label>
+            <a href="{% url 'accounts:password_reset' %}" class="small text-decoration-none">Forgot password?</a>
+          </div>
+          {{ form.password }}
+          {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <button type="submit" class="btn btn-brand w-100 py-2 mb-3">
+          <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In as Student
+        </button>
+      </form>
+
+      <div class="text-center small text-muted">
+        New student at University?
+        <a href="{% url 'accounts:register' %}" class="fw-semibold text-decoration-none">Create Student Account</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

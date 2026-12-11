@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}All Progress Updates{% endblock %}
+{% block page_title %}Recent Student Progress Updates{% endblock %}
+{% block page_subtitle %}Chronological stream across all student projects{% endblock %}
+
+{% block content %}
+<div class="saas-card">
+  <div class="table-responsive">
+    <table class="table table-hover table-modern mb-0">
+      <thead><tr><th>Date</th><th>Project</th><th>Student</th><th>Phase</th><th>Reported %</th><th>Work Completed</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for u in updates %}
+        <tr>
+          <td class="small">{{ u.update_date }}</td>
+          <td class="fw-semibold">{{ u.project.project_id }}</td>
+          <td>{{ u.project.student.full_name }}</td>
+          <td class="small">{{ u.phase.name|default:'-' }}</td>
+          <td><span class="badge bg-primary">{{ u.progress_percentage }}%</span></td>
+          <td class="small">{{ u.work_completed|truncatechars:70 }}</td>
+          <td><a href="{% url 'progress:project_progress' u.project.project_id %}" class="btn btn-sm btn-outline-primary">Inspect</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-4 text-muted">No progress updates recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

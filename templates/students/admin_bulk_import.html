@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Bulk Student Import{% endblock %}
+{% block page_title %}Bulk Student Import{% endblock %}
+{% block page_subtitle %}Import students in bulk from Excel (.xlsx) with duplicate validation{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="saas-card">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Upload Student Roster (.xlsx)</h6>
+        <a href="{% url 'students:admin_bulk_import_template' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-download me-1"></i>Download Template</a>
+      </div>
+      <div class="saas-card-body">
+        <p class="small text-muted">
+          Required columns: <code>student_id</code>, <code>name</code>, <code>email</code>, <code>department</code>, <code>academic_year</code>, <code>section</code>, <code>semester</code>. Optional: <code>mobile</code>, <code>batch</code>.
+        </p>
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">{{ form.excel_file.label }}</label>
+            {{ form.excel_file }}
+          </div>
+          <div class="form-check mb-3">
+            {{ form.auto_approve }}
+            <label class="form-check-label small">{{ form.auto_approve.label }}</label>
+          </div>
+          <button class="btn btn-brand" type="submit"><i class="fa-solid fa-file-import me-1"></i>Import Students</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% if import_report %}
+  <div class="col-lg-6">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Import Summary</h6></div>
+      <div class="saas-card-body">
+        <div class="alert alert-success small">Successfully imported <strong>{{ import_report.created_count }}</strong> student(s).</div>
+        {% if import_report.skipped_rows %}
+          <div class="small fw-semibold mb-2">Skipped Rows ({{ import_report.skipped_rows|length }}):</div>
+          <ul class="small text-danger">
+            {% for row_num, enr, reason in import_report.skipped_rows %}
+              <li>Row {{ row_num }} ({{ enr }}): {{ reason }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Faculty Feedback{% endblock %}
+{% block page_title %}Faculty Feedback &amp; Action Tracking{% endblock %}
+{% block page_subtitle %}Structured review feedback, replies, clarifications, and resolution tracking{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Total Feedback</div><div class="kpi-value">{{ summary.total }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Pending / Unaddressed</div><div class="kpi-value text-warning">{{ summary.pending }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Addressed by Student</div><div class="kpi-value text-info">{{ summary.addressed }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Resolved</div><div class="kpi-value text-success">{{ summary.resolved }}</div></div></div>
+</div>
+
+<div class="saas-card mb-3 p-3">
+  <form method="get" class="row g-2">
+    <div class="col-md-4"><input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Search project, student, feedback..."></div>
+    <div class="col-md-3">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for val, lbl in status_choices %}<option value="{{ val }}" {% if status_q == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="priority" class="form-select form-select-sm">
+        <option value="">All Priorities</option>
+        {% for val, lbl in priority_choices %}<option value="{{ val }}" {% if priority_q == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-sm btn-brand w-100" type="submit">Filter</button></div>
+  </form>
+</div>
+
+<div class="saas-card">
+  <div class="table-responsive">
+    <table class="table table-hover table-modern mb-0">
+      <thead><tr><th>Project</th><th>Student</th><th>Category</th><th>Priority</th><th>Deadline</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for fb in feedbacks %}
+        <tr>
+          <td><div class="fw-semibold">{{ fb.project.project_id }}</div><div class="small text-muted">{{ fb.project.title|truncatechars:30 }}</div></td>
+          <td>{{ fb.student.full_name }}</td>
+          <td>{{ fb.get_category_display }}</td>
+          <td><span class="badge {% if fb.priority == 'HIGH' %}bg-danger{% elif fb.priority == 'MEDIUM' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ fb.get_priority_display }}</span></td>
+          <td class="small">{{ fb.response_deadline|default:'-' }}</td>
+          <td><span class="badge bg-primary-subtle text-primary">{{ fb.get_status_display }}</span></td>
+          <td><a href="{% url 'feedback:detail' fb.id %}" class="btn btn-sm btn-outline-primary">Open Thread</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-4 text-muted">No feedback entries found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

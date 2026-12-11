@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Project Categories{% endblock %}
+{% block page_title %}Year-wise Project Categories{% endblock %}
+{% block page_subtitle %}Manage predefined categories for First Year through Fourth Year{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Add Category</h6></div>
+      <div class="saas-card-body">
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+          <button class="btn btn-brand w-100 mt-2" type="submit">Save Category</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Configured Categories</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead><tr><th>Academic Year</th><th>Category Name</th><th>Projects</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for c in categories %}
+            <tr>
+              <td><span class="badge bg-primary-subtle text-primary">{{ c.academic_year.name }}</span></td>
+              <td class="fw-semibold">{{ c.name }}</td>
+              <td>{{ c.project_count }}</td>
+              <td>{% if c.is_active %}<span class="badge bg-success-subtle text-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td>
+              <td>
+                <form method="post" action="{% url 'projects:admin_category_toggle' c.id %}">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-secondary" type="submit">{% if c.is_active %}Disable{% else %}Enable{% endif %}</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

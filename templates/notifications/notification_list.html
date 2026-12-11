@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notification Center{% endblock %}
+{% block page_subtitle %}Stay informed on approvals, feedback, queries, deadlines, and announcements{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div class="btn-group btn-group-sm">
+    <a href="?filter=all" class="btn {% if filter_type == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">All</a>
+    <a href="?filter=unread" class="btn {% if filter_type == 'unread' %}btn-primary{% else %}btn-outline-primary{% endif %}">Unread</a>
+  </div>
+  <form method="post" action="{% url 'notifications:mark_all_read' %}">
+    {% csrf_token %}
+    <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="fa-solid fa-check-double me-1"></i>Mark All as Read</button>
+  </form>
+</div>
+
+<div class="saas-card">
+  <div class="list-group list-group-flush">
+    {% for n in notifications %}
+      <a href="{% url 'notifications:mark_read' n.id %}" class="list-group-item list-group-item-action {% if not n.is_read %}bg-primary-subtle bg-opacity-25{% endif %}">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <span class="badge bg-light text-dark border me-2">{{ n.get_category_display }}</span>
+            <strong class="small">{{ n.title }}</strong>
+            {% if not n.is_read %}<span class="badge bg-primary ms-1">New</span>{% endif %}
+            <div class="small text-muted mt-1">{{ n.message }}</div>
+          </div>
+          <span class="small text-secondary text-nowrap ms-3">{{ n.created_at|date:'d M Y H:i' }}</span>
+        </div>
+      </a>
+    {% empty %}
+      <div class="p-5 text-center text-muted">No notifications to display.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

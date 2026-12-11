@@ -1,0 +1,375 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.full_name }} — Project Profile{% endblock %}
+{% block page_title %}Individual Student Project Profile{% endblock %}
+{% block page_subtitle %}{{ student.full_name }} ({{ student.enrollment_number }}) • Complete Project Journey{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'projects:admin_tracker' %}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1"></i>Back to Tracker</a>
+    <a href="{% url 'reports:individual_student_pdf' student.id %}" class="btn btn-sm btn-danger"><i class="fa-solid fa-file-pdf me-1"></i>Export Student Report PDF</a>
+    <a href="{% url 'projects:student_portfolio' student.id %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-id-card me-1"></i>View Portfolio</a>
+  </div>
+  {% if user.is_admin_user %}
+  <form method="post" action="{% url 'students:toggle_multiple_projects' student.id %}">
+    {% csrf_token %}
+    <button class="btn btn-sm {% if student.allow_multiple_projects %}btn-info text-white{% else %}btn-outline-secondary{% endif %}" type="submit">
+      Multiple Projects: {% if student.allow_multiple_projects %}Allowed{% else %}Single Project Only{% endif %}
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+<!-- Student Information & Mentor Assignment -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Student Information</h6></div>
+      <div class="saas-card-body small">
+        <div class="row g-2">
+          <div class="col-5 text-muted">Full Name</div><div class="col-7 fw-semibold">{{ student.full_name }}</div>
+          <div class="col-5 text-muted">Enrollment No.</div><div class="col-7 fw-semibold">{{ student.enrollment_number }}</div>
+          <div class="col-5 text-muted">Email</div><div class="col-7">{{ student.user.email }}</div>
+          <div class="col-5 text-muted">Contact</div><div class="col-7">{{ student.mobile_number }}</div>
+          <div class="col-5 text-muted">Department</div><div class="col-7">{{ student.department.name }}</div>
+          <div class="col-5 text-muted">Academic Year</div><div class="col-7">{{ student.academic_year.name }} (Sem {{ student.semester }})</div>
+          <div class="col-5 text-muted">Section / Batch</div><div class="col-7">Sec {{ student.display_section }} / {{ student.batch }}</div>
+        </div>
+        <hr>
+        {% if user.is_admin_user %}
+        <form method="post" action="{% url 'students:admin_assign_mentor' student.id %}" class="d-flex gap-2 align-items-end">
+          {% csrf_token %}
+          <div class="flex-grow-1">
+            <label class="form-label fw-semibold mb-1">Assigned Faculty Mentor</label>
+            <select name="mentor_id" class="form-select form-select-sm">
+              <option value="">-- Unassigned --</option>
+              {% for m in mentors %}
+                <option value="{{ m.id }}" {% if student.assigned_mentor_id == m.id %}selected{% endif %}>{{ m.name }} ({{ m.department.code|default:'Gen' }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-sm btn-brand" type="submit">Assign</button>
+        </form>
+        {% else %}
+        <div><strong>Assigned Faculty Mentor:</strong> {{ student.assigned_mentor.name|default:'Unassigned' }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Project Information -->
+  <div class="col-lg-7">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Project Information</h6>
+        {% if project %}
+          <span class="badge bg-primary">{{ project.project_id }} — {{ project.get_status_display }}</span>
+        {% endif %}
+      </div>
+      <div class="saas-card-body small">
+        {% if not project %}
+          <div class="text-center py-4 text-muted">This student has not registered a project yet.</div>
+        {% else %}
+          <h6 class="fw-bold text-primary mb-2">{{ project.title }}</h6>
+          <div class="row g-2 mb-3">
+            <div class="col-sm-6"><strong>Category:</strong> {{ project.category.name }}</div>
+            <div class="col-sm-6"><strong>Domain:</strong> {{ project.domain }}</div>
+            <div class="col-sm-6"><strong>Tech Stack:</strong> {{ project.technology_stack }}</div>
+            <div class="col-sm-6"><strong>Mentor:</strong> {{ project.assigned_mentor.name|default:'Unassigned' }}</div>
+            <div class="col-sm-6"><strong>Start Date:</strong> {{ project.start_date|default:'-' }}</div>
+            <div class="col-sm-6"><strong>Expected Completion:</strong> {{ project.expected_completion_date|default:'-' }}
+              {% if project.is_delayed %}<span class="badge bg-danger ms-1">Delayed {{ project.days_delayed }}d</span>{% endif %}
+            </div>
+          </div>
+          <div class="mb-2"><strong>Problem Statement:</strong> {{ project.problem_statement }}</div>
+          <div class="mb-2"><strong>Description:</strong> {{ project.description }}</div>
+          <div class="mb-2"><strong>Objectives:</strong> {{ project.objectives }}</div>
+          <div class="mb-2"><strong>Expected Outcome:</strong> {{ project.expected_outcome }}</div>
+          {% if project.admin_remarks %}<div class="alert alert-info py-2 mt-2 mb-0"><strong>Admin Remarks:</strong> {{ project.admin_remarks }}</div>{% endif %}
+
+          {% if user.is_admin_user %}
+          <hr>
+          <!-- Admin Proposal / Lifecycle Action Form -->
+          <form method="post" action="{% url 'projects:admin_proposal_action' project.project_id %}" class="row g-2 align-items-center">
+            {% csrf_token %}
+            <div class="col-md-6">
+              <input type="text" name="remarks" class="form-control form-control-sm" placeholder="Remarks / reason (mandatory for reopen)">
+            </div>
+            <div class="col-md-6 d-flex flex-wrap gap-1">
+              {% if project.status in 'PROPOSAL_PENDING,MODIFICATION_REQUESTED,DRAFT,NOT_STARTED' %}
+                <button name="decision" value="approve" class="btn btn-sm btn-success" type="submit">Approve Proposal</button>
+                <button name="decision" value="modify" class="btn btn-sm btn-warning" type="submit">Request Changes</button>
+                <button name="decision" value="reject" class="btn btn-sm btn-danger" type="submit">Reject</button>
+              {% endif %}
+              {% if project.status != 'COMPLETED' and project.status != 'REJECTED' %}
+                <button name="decision" value="under_review" class="btn btn-sm btn-outline-info" type="submit">Under Review</button>
+                <button name="decision" value="on_hold" class="btn btn-sm btn-outline-warning" type="submit">Hold</button>
+                <button name="decision" value="complete" class="btn btn-sm btn-success" type="submit">Mark Completed</button>
+              {% else %}
+                <button name="decision" value="reopen" class="btn btn-sm btn-outline-primary" type="submit">Reopen Project</button>
+              {% endif %}
+              {% if project.status == 'COMPLETED' %}
+                <a href="{% url 'projects:admin_approve_showcase' project.project_id %}" class="btn btn-sm btn-outline-success">Showcase Setup</a>
+              {% endif %}
+            </div>
+          </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if project %}
+<!-- Individual Progress KPIs & Graphs -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Overall Completion</div>
+      <div class="kpi-value text-primary">{{ project.overall_progress }}%</div>
+      <div class="progress-pill mt-2"><div class="progress-bar" style="width:{{ project.overall_progress }}%"></div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Current Phase</div>
+      <div class="fw-bold mt-1">{% if project.current_phase %}Phase {{ project.current_phase.phase_number }}: {{ project.current_phase.name }}{% else %}-{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Pending Tasks / Completed Milestones</div>
+      <div class="kpi-value">{{ pending_tasks|length }} <span class="fs-6 text-muted">/ {{ completed_milestones|length }} MS</span></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Evaluation Score</div>
+      {% if evaluation %}
+        <div class="kpi-value text-success">{{ evaluation.total_marks }}/100</div>
+      {% else %}
+        <div class="text-muted small mt-2">Not Evaluated</div>
+      {% endif %}
+      {% if user.is_admin_user %}
+        <a href="{% url 'evaluations:manage' project.project_id %}" class="btn btn-sm btn-outline-primary mt-2">Evaluate / Update Marks</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Individual Progress Over Time</h6></div>
+      <div class="saas-card-body"><div class="chart-container"><canvas id="indProgressChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Project Phase Completion</h6></div>
+      <div class="saas-card-body"><div class="chart-container"><canvas id="indPhaseChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Phases, Updates, Tasks/Milestones, Feedback, Queries -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Phase-wise Progress (1–10)</h6>
+        <a href="{% url 'phases:project_phases' project.project_id %}" class="btn btn-sm btn-outline-primary">Review Phases</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-modern mb-0">
+          <thead><tr><th>Phase</th><th>Target</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for ph in phases %}
+            <tr>
+              <td class="fw-semibold">P{{ ph.phase_number }}: {{ ph.name }}</td>
+              <td>{{ ph.target_completion_date|default:'-' }}</td>
+              <td><span class="badge {% if ph.status == 'APPROVED' %}bg-success{% elif ph.status == 'SUBMITTED' %}bg-info{% elif ph.status == 'LOCKED' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ ph.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Weekly Progress History</h6>
+        <a href="{% url 'progress:project_progress' project.project_id %}" class="btn btn-sm btn-outline-primary">Full History</a>
+      </div>
+      <div class="list-group list-group-flush" style="max-height: 380px; overflow-y: auto;">
+        {% for u in progress_updates %}
+          <div class="list-group-item">
+            <div class="d-flex justify-content-between">
+              <strong class="small">{{ u.update_date }} — {{ u.progress_percentage }}%</strong>
+              <span class="small text-muted">{{ u.phase.name|default:'General' }}</span>
+            </div>
+            <div class="small mt-1">{{ u.work_completed }}</div>
+            {% if u.admin_comment %}
+              <div class="small text-primary mt-1"><strong>Admin Comment:</strong> {{ u.admin_comment }}</div>
+            {% else %}
+              <form method="post" action="{% url 'progress:admin_comment' u.id %}" class="d-flex gap-1 mt-2">
+                {% csrf_token %}
+                <input type="text" name="admin_comment" class="form-control form-control-sm" placeholder="Add comment on this update...">
+                <button class="btn btn-sm btn-outline-primary" type="submit">Post</button>
+              </form>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="p-4 text-center text-muted small">No weekly progress updates submitted yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Feedback + Milestones/Tasks + Queries -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="saas-card mb-4">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Give Faculty Feedback</h6></div>
+      <div class="saas-card-body">
+        <form method="post" action="{% url 'feedback:create' project.project_id %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <div class="row g-2">
+            <div class="col-md-4"><label class="form-label small fw-semibold">Category</label>{{ feedback_form.category }}</div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Priority</label>{{ feedback_form.priority }}</div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Deadline</label>{{ feedback_form.response_deadline }}</div>
+            <div class="col-12"><label class="form-label small fw-semibold">Feedback Description</label>{{ feedback_form.description }}</div>
+            <div class="col-12"><label class="form-label small fw-semibold">Improvement Suggestions</label>{{ feedback_form.improvement_suggestions }}</div>
+          </div>
+          <button class="btn btn-sm btn-brand mt-2" type="submit">Send Feedback</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Faculty Feedback History</h6></div>
+      <div class="list-group list-group-flush">
+        {% for fb in feedbacks %}
+          <a href="{% url 'feedback:detail' fb.id %}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between">
+              <strong class="small">{{ fb.get_category_display }} ({{ fb.get_priority_display }})</strong>
+              <span class="badge bg-secondary-subtle text-dark">{{ fb.get_status_display }}</span>
+            </div>
+            <div class="small text-muted">{{ fb.description|truncatechars:110 }}</div>
+          </a>
+        {% empty %}
+          <div class="p-3 text-center text-muted small">No feedback given yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="saas-card mb-4">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Project Milestones</h6></div>
+      <div class="saas-card-body">
+        {% if user.is_admin_user %}
+        <form method="post" action="{% url 'tasks:create_milestone' project.project_id %}" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <div class="col-md-6"><label class="form-label small fw-semibold">Milestone Title</label>{{ milestone_form.title }}</div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Target Date</label>{{ milestone_form.target_date }}</div>
+          <div class="col-md-2"><button class="btn btn-sm btn-brand w-100" type="submit">Add</button></div>
+        </form>
+        <hr>
+        {% endif %}
+        <div class="small fw-semibold mb-2">Milestones</div>
+        {% for ms in all_milestones %}
+          <div class="d-flex justify-content-between align-items-center py-1 border-bottom small">
+            <span>{{ ms.title }} <span class="text-muted">({{ ms.target_date }})</span></span>
+            {% if user.is_admin_user %}
+            <form method="post" action="{% url 'tasks:toggle_milestone' ms.id %}">
+              {% csrf_token %}
+              <button class="btn btn-xs btn-sm {% if ms.is_completed %}btn-success{% else %}btn-outline-secondary{% endif %}" type="submit">
+                {% if ms.is_completed %}Completed{% else %}Mark Done{% endif %}
+              </button>
+            </form>
+            {% else %}
+              <span class="badge {% if ms.is_completed %}bg-success{% else %}bg-warning text-dark{% endif %}">{% if ms.is_completed %}Completed{% else %}Pending{% endif %}</span>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="text-muted small">No milestones defined yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Student Queries &amp; Documents</h6></div>
+      <div class="saas-card-body small">
+        <div class="fw-semibold mb-2">Queries</div>
+        {% for q in queries %}
+          <div class="mb-2 pb-2 border-bottom d-flex justify-content-between">
+            <a href="{% url 'queries:detail' q.query_id %}" class="text-decoration-none fw-semibold">{{ q.query_id }}: {{ q.subject }}</a>
+            <span class="badge bg-info-subtle text-dark">{{ q.get_status_display }}</span>
+          </div>
+        {% empty %}
+          <div class="text-muted mb-3">No queries raised.</div>
+        {% endfor %}
+
+        <div class="fw-semibold mt-3 mb-2">Documents ({{ documents|length }})</div>
+        {% for doc in documents %}
+          <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+            <span>{{ doc.title }} <span class="text-muted">({{ doc.get_document_type_display }})</span></span>
+            <a href="{% url 'projects:download_document' doc.id %}" class="btn btn-sm btn-outline-primary py-0">Download</a>
+          </div>
+        {% empty %}
+          <div class="text-muted">No documents uploaded yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if project %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  fetch("{% url 'reports:api_project_charts' project.project_id %}")
+    .then(r => r.json())
+    .then(data => {
+      new Chart(document.getElementById('indProgressChart'), {
+        type: 'line',
+        data: {
+          labels: data.progress_over_time.labels.length ? data.progress_over_time.labels : ['Registered'],
+          datasets: [{
+            label: 'Progress %',
+            data: data.progress_over_time.data.length ? data.progress_over_time.data : [0],
+            borderColor: '#1D4ED8',
+            backgroundColor: 'rgba(29, 78, 216, 0.14)',
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+      });
+
+      new Chart(document.getElementById('indPhaseChart'), {
+        type: 'bar',
+        data: {
+          labels: data.phase_completion.labels,
+          datasets: [{
+            label: 'Phase Progress %',
+            data: data.phase_completion.data,
+            backgroundColor: '#10B981',
+            borderRadius: 6
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+      });
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

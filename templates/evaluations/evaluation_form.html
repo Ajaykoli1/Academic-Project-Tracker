@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Evaluate {{ project.project_id }}{% endblock %}
+{% block page_title %}Project Evaluation (100 Marks){% endblock %}
+{% block page_subtitle %}{{ project.project_id }}: {{ project.title }} — {{ project.student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Evaluation Rubric</h6></div>
+      <div class="saas-card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label small fw-semibold">Problem Identification (Max 10)</label>{{ form.problem_identification }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Creativity &amp; Innovation (Max 15)</label>{{ form.creativity_innovation }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Technical Implementation (Max 25)</label>{{ form.technical_implementation }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Functionality &amp; Demonstration (Max 20)</label>{{ form.functionality_demo }}</div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Documentation &amp; GitHub (10)</label>{{ form.documentation_github }}</div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Presentation (10)</label>{{ form.presentation }}</div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Individual Understanding (10)</label>{{ form.individual_understanding }}</div>
+            <div class="col-12"><label class="form-label small fw-semibold">Remarks</label>{{ form.remarks }}</div>
+            <div class="col-12"><label class="form-label small fw-semibold">{{ form.change_note.label }}</label>{{ form.change_note }}</div>
+            <div class="col-12 form-check ms-2">{{ form.is_published }} <label class="form-check-label small fw-semibold">Publish evaluation results to student</label></div>
+          </div>
+          <button class="btn btn-brand mt-3" type="submit">Save Evaluation Marks</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="saas-card">
+      <div class="saas-card-header"><h6 class="mb-0 fw-bold">Evaluation Audit History</h6></div>
+      <div class="list-group list-group-flush">
+        {% for a in audit_history %}
+          <div class="list-group-item small">
+            <div class="d-flex justify-content-between">
+              <strong>Total: {{ a.new_total }}/100</strong>
+              <span class="text-muted">{{ a.created_at|date:'d M Y H:i' }}</span>
+            </div>
+            <div class="text-muted">By {{ a.changed_by.display_name|default:'Admin' }} {% if a.previous_total is not None %}• Prev: {{ a.previous_total }}{% endif %}</div>
+            {% if a.change_note %}<div>{{ a.change_note }}</div>{% endif %}
+          </div>
+        {% empty %}
+          <div class="p-4 text-center text-muted small">No prior evaluation audit history.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

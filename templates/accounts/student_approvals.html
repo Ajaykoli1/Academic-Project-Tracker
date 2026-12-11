@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Student Approvals{% endblock %}
+{% block page_title %}Student Registration Approvals{% endblock %}
+{% block page_subtitle %}Review, approve, or reject student account registrations{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <a href="?status=PENDING" class="text-decoration-none">
+      <div class="kpi-card {% if status_filter == 'PENDING' %}border-warning border-2{% endif %}">
+        <div class="kpi-label">Pending Approval</div>
+        <div class="kpi-value text-warning">{{ counts.pending }}</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="?status=APPROVED" class="text-decoration-none">
+      <div class="kpi-card {% if status_filter == 'APPROVED' %}border-success border-2{% endif %}">
+        <div class="kpi-label">Approved Students</div>
+        <div class="kpi-value text-success">{{ counts.approved }}</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="?status=REJECTED" class="text-decoration-none">
+      <div class="kpi-card {% if status_filter == 'REJECTED' %}border-danger border-2{% endif %}">
+        <div class="kpi-label">Rejected</div>
+        <div class="kpi-value text-danger">{{ counts.rejected }}</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="saas-card">
+  <div class="saas-card-header flex-wrap">
+    <h6 class="mb-0 fw-bold">Student Accounts ({{ status_filter|title }})</h6>
+    <form class="d-flex gap-2" method="get">
+      <input type="hidden" name="status" value="{{ status_filter }}">
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Search name, enrollment, email">
+      <button class="btn btn-sm btn-brand" type="submit">Search</button>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover table-modern mb-0">
+      <thead>
+        <tr>
+          <th>Enrollment No.</th>
+          <th>Student Name</th>
+          <th>Email &amp; Mobile</th>
+          <th>Year / Dept / Sec</th>
+          <th>Batch</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for st in students %}
+        <tr>
+          <td class="fw-semibold">{{ st.enrollment_number }}</td>
+          <td>{{ st.full_name }}</td>
+          <td>
+            <div class="small">{{ st.user.email }}</div>
+            <div class="text-muted small">{{ st.mobile_number }}</div>
+          </td>
+          <td>{{ st.academic_year.code }} / {{ st.department.code }} / Sec {{ st.display_section }} (Sem {{ st.semester }})</td>
+          <td>{{ st.batch }}</td>
+          <td>
+            {% if st.user.approval_status == 'APPROVED' %}
+              <span class="badge bg-success-subtle text-success">Approved</span>
+            {% elif st.user.approval_status == 'PENDING' %}
+              <span class="badge bg-warning-subtle text-warning">Pending</span>
+            {% else %}
+              <span class="badge bg-danger-subtle text-danger">Rejected</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-1 flex-wrap">
+              {% if st.user.approval_status != 'APPROVED' %}
+                <form method="post" action="{% url 'accounts:approve_student' st.user.id %}">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-success" type="submit"><i class="fa-solid fa-check me-1"></i>Approve</button>
+                </form>
+              {% endif %}
+              {% if st.user.approval_status != 'REJECTED' %}
+                <form method="post" action="{% url 'accounts:reject_student' st.user.id %}" class="d-flex gap-1">
+                  {% csrf_token %}
+                  <input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason" style="width:120px;">
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Reject</button>
+                </form>
+              {% endif %}
+              <a href="{% url 'students:admin_student_profile' st.id %}" class="btn btn-sm btn-outline-primary">Profile</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-4 text-muted">No student records match this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

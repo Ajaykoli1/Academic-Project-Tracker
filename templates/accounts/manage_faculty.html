@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block title %}Manage Faculty Accounts{% endblock %}
+{% block page_title %}Faculty Account Management (Admin Only){% endblock %}
+{% block page_subtitle %}Only Administrators can create and manage Faculty accounts to track student progress and queries{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="saas-card">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold"><i class="fa-solid fa-user-plus me-2 text-primary"></i>Create Faculty Account</h6>
+        <span class="badge bg-primary-subtle text-primary">Admin Only</span>
+      </div>
+      <div class="saas-card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+          {% endif %}
+          <div class="row g-2">
+            <div class="col-md-6 mb-2">
+              <label class="form-label small fw-semibold">Full Name *</label>
+              {{ form.full_name }}
+              {% if form.full_name.errors %}<div class="text-danger small">{{ form.full_name.errors|join:', ' }}</div>{% endif %}
+            </div>
+            <div class="col-md-6 mb-2">
+              <label class="form-label small fw-semibold">Username *</label>
+              {{ form.username }}
+              {% if form.username.errors %}<div class="text-danger small">{{ form.username.errors|join:', ' }}</div>{% endif %}
+            </div>
+            <div class="col-md-6 mb-2">
+              <label class="form-label small fw-semibold">Email *</label>
+              {{ form.email }}
+              {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors|join:', ' }}</div>{% endif %}
+            </div>
+            <div class="col-md-6 mb-2">
+              <label class="form-label small fw-semibold">Phone</label>
+              {{ form.phone }}
+            </div>
+            <div class="col-md-6 mb-2">
+              <label class="form-label small fw-semibold">Department</label>
+              {{ form.department }}
+            </div>
+            <div class="col-md-6 mb-2">
+              <label class="form-label small fw-semibold">Designation *</label>
+              {{ form.designation }}
+            </div>
+            <div class="col-12 mb-2">
+              <label class="form-label small fw-semibold">Specialization</label>
+              {{ form.specialization }}
+            </div>
+            <div class="col-md-6 mb-2">
+              <label class="form-label small fw-semibold">Password *</label>
+              {{ form.password }}
+              {% if form.password.errors %}<div class="text-danger small">{{ form.password.errors|join:', ' }}</div>{% endif %}
+            </div>
+            <div class="col-md-6 mb-2">
+              <label class="form-label small fw-semibold">Confirm Password *</label>
+              {{ form.confirm_password }}
+              {% if form.confirm_password.errors %}<div class="text-danger small">{{ form.confirm_password.errors|join:', ' }}</div>{% endif %}
+            </div>
+          </div>
+          <button class="btn btn-brand w-100 mt-2" type="submit">
+            <i class="fa-solid fa-shield-check me-1"></i>Create Faculty Account
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="saas-card">
+      <div class="saas-card-header">
+        <h6 class="mb-0 fw-bold">Registered Faculty Accounts &amp; Mentors</h6>
+        <a href="{% url 'students:admin_mentors' %}" class="btn btn-sm btn-outline-secondary">Mentor Overview</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead>
+            <tr>
+              <th>Faculty Member</th>
+              <th>Login Username</th>
+              <th>Department</th>
+              <th>Mentees / Projects</th>
+              <th>Account Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in faculty_accounts %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ f.name }}</div>
+                <div class="small text-muted">{{ f.designation }} • {{ f.email }}</div>
+              </td>
+              <td class="small">
+                {% if f.user %}
+                  <code>{{ f.user.username }}</code>
+                {% else %}
+                  <span class="text-muted">No Login Linked</span>
+                {% endif %}
+              </td>
+              <td class="small">{{ f.department.code|default:'General' }}</td>
+              <td class="small">{{ f.mentee_count }} students / {{ f.project_count }} projects</td>
+              <td>
+                {% if f.user and f.user.is_active %}
+                  <span class="badge bg-success-subtle text-success">Active</span>
+                {% elif f.user %}
+                  <span class="badge bg-danger-subtle text-danger">Disabled</span>
+                {% else %}
+                  <span class="badge bg-secondary-subtle text-dark">Mentor Only</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if f.user %}
+                  <form method="post" action="{% url 'accounts:toggle_faculty_status' f.user.id %}">
+                    {% csrf_token %}
+                    <button class="btn btn-sm {% if f.user.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}" type="submit">
+                      {% if f.user.is_active %}Disable{% else %}Activate{% endif %}
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="text-muted small">Create via form</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center py-4 text-muted">No faculty accounts created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

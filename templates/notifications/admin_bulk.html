@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Bulk Announcements{% endblock %}
+{% block page_title %}Bulk Notifications &amp; Announcements{% endblock %}
+{% block page_subtitle %}Broadcast announcements to all students, specific years, sections, or selected individuals{% endblock %}
+
+{% block content %}
+<div class="saas-card" style="max-width: 780px;">
+  <div class="saas-card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Target Audience</label>
+        <select name="target_scope" id="scopeSelect" class="form-select">
+          <option value="ALL">All Registered Students</option>
+          <option value="YEAR">Specific Academic Year</option>
+          <option value="SECTION">Specific Year / Department / Section</option>
+          <option value="SPECIFIC">Specific Selected Students</option>
+        </select>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Academic Year</label>
+          <select name="academic_year" class="form-select">
+            <option value="">-- Any --</option>
+            {% for ay in academic_years %}<option value="{{ ay.id }}">{{ ay.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Department</label>
+          <select name="department" class="form-select">
+            <option value="">-- Any --</option>
+            {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Section</label>
+          <input type="text" name="section_label" class="form-control" placeholder="e.g. A">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Specific Students (only if "Specific Selected Students" chosen)</label>
+        <select name="student_ids" class="form-select" multiple size="5">
+          {% for st in students %}
+            <option value="{{ st.id }}">{{ st.enrollment_number }} — {{ st.full_name }} ({{ st.academic_year.code }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Announcement Title *</label>
+        <input type="text" name="title" required class="form-control" placeholder="e.g. Final Demo Evaluation Schedule">
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Message *</label>
+        <textarea name="message" required rows="4" class="form-control" placeholder="Write the institutional announcement..."></textarea>
+      </div>
+      <button class="btn btn-brand" type="submit"><i class="fa-solid fa-bullhorn me-1"></i>Send Announcement</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

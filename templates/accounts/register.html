@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Student Registration{% endblock %}
+{% block auth_content %}
+<div class="auth-bg py-4">
+  <div class="auth-card p-4 p-md-5" style="max-width: 820px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom">
+      <div>
+        <div class="fw-bold text-primary small">ACADEMIC PROJECT TRACKER — ONE STUDENT, ONE PROJECT</div>
+        <h4 class="fw-bold text-dark mb-0">Student Account Registration</h4>
+      </div>
+      <a href="{% url 'accounts:login' %}" class="btn btn-outline-secondary btn-sm">Already registered? Sign In</a>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Full Name *</label>
+          {{ form.full_name }}
+          {% if form.full_name.errors %}<div class="text-danger small">{{ form.full_name.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Student ID / Enrollment Number *</label>
+          {{ form.enrollment_number }}
+          {% if form.enrollment_number.errors %}<div class="text-danger small">{{ form.enrollment_number.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">College Email *</label>
+          {{ form.email }}
+          {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Mobile Number *</label>
+          {{ form.mobile_number }}
+          {% if form.mobile_number.errors %}<div class="text-danger small">{{ form.mobile_number.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Academic Year *</label>
+          {{ form.academic_year }}
+          {% if form.academic_year.errors %}<div class="text-danger small">{{ form.academic_year.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Semester *</label>
+          {{ form.semester }}
+          {% if form.semester.errors %}<div class="text-danger small">{{ form.semester.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Branch / Department *</label>
+          {{ form.department }}
+          {% if form.department.errors %}<div class="text-danger small">{{ form.department.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Section *</label>
+          {{ form.section }}
+          {% if form.section.errors %}<div class="text-danger small">{{ form.section.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Batch *</label>
+          {{ form.batch }}
+          {% if form.batch.errors %}<div class="text-danger small">{{ form.batch.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Password *</label>
+          {{ form.password }}
+          {% if form.password.errors %}<div class="text-danger small">{{ form.password.errors|join:', ' }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Confirm Password *</label>
+          {{ form.confirm_password }}
+          {% if form.confirm_password.errors %}<div class="text-danger small">{{ form.confirm_password.errors|join:', ' }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex justify-content-end gap-2">
+        <button type="submit" class="btn btn-brand px-4 py-2">
+          <i class="fa-solid fa-user-plus me-2"></i>Register Student Account
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
